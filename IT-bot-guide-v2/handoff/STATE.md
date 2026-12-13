@@ -1,7 +1,7 @@
 # STATE (update at the end of every batch)
 
-Last updated: 2026-12-13 by batch B4. Baseline: ITbotHelp main 9696b96; live nadeembrijawy/IT-bot main 5abe969.
-Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 + B4 (cumulative): use `batch4.patch`.
+Last updated: 2026-12-13 by batch B5. Baseline: ITbotHelp main 9696b96; live nadeembrijawy/IT-bot main 5abe969.
+Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 + B4 + B5 (cumulative): use `batch5.patch`.
 
 ## Done
 - B0: audit and plan (`handoff/PLAN.md`).
@@ -53,7 +53,22 @@ Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 + B
   - `tools/test_forms.py` + `tools/smoke_forms.js` (registered in run_all): form -> ZIPs -> guard -> apply on a temp repo -> replay.
   - `data/` and `bot.db` NOT changed.
 
+- B5 (send from the page, this batch):
+  - `site/index.html` send card: token field `#ghToken` (type=password, never stored: not in localStorage/sessionStorage, cleared after success, sent only
+    to api.github.com as a Bearer header) + button `#btnSend`. `ghSend()` steps: GET /user -> GET upstream ref heads/main -> ensure fork (GET; if 404:
+    POST forks and poll up to 12 x 2.5 s; if it exists: merge-upstream, errors ignored) -> NEW branch `submission/<yyyymmdd>-<4 hex>` created from the
+    UPSTREAM sha (retry once with a new name on 422) -> blobs (utf-8 text, base64 pictures) -> ONE tree (base = upstream commit tree) -> ONE commit
+    (parent = upstream sha) -> PATCH branch ref -> POST pull request to upstream main with a generated body. `currentFiles()` sends what the manual path
+    would: the form output (`formOut`), or the Claude reply pack (replies/<id>/..jsonl + .summary.md, plus intake/sources for the quick card).
+  - Arabic errors for: no files, bad token (401), rate limit (403 with x-ratelimit-remaining 0, or 429), missing permission (403), repo/fork not found (404),
+    rejected (422), network failure. Each error mentions that the manual path above still works. The old buttons are unchanged.
+  - `tools/smoke_send.js` + `tools/test_send.py` (in run_all): MOCKED GitHub API. 15 checks: happy path with existing fork, call order, branch name,
+    blobs/encodings, single commit with every ZIP path, PR head/base/body, token only to api.github.com, second submission = new branch, fork created +
+    polled, bad token stops after 1 call, rate limit, no token in storage.
+  - `data/` and `bot.db` NOT changed.
+
 ## Verified (run here, 2026-12-13)
+- B5: `run_all.py` = ALL TESTS PASSED, 16 suites, 0 skipped (test_send: 15 checks).
 - B4: `python tools/run_all.py --lectures ../../lectures-repo --node-modules /home/claude/nm` = ALL TESTS PASSED, 15 suites, 0 skipped
   (test_forms: 18 checks incl. 11 in the jsdom smoke).
 - `python tools/run_all.py --lectures /home/claude/lectures-repo --node-modules /home/claude/nm` = ALL TESTS PASSED,
@@ -67,7 +82,11 @@ Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 + B
 - B4: the real canvas resize in a browser (jsdom has no canvas; the test swaps in a resizer that returns the fixture bytes). Phone photos with
   EXIF rotation, HEIC files and very large photos are untested. Try one real phone photo.
 - B4: Arabic layout of the new card on a phone (no visual check was made); RTL/spacing of the option inputs.
-- B4: the page does not yet send to GitHub; the student still uploads the unzipped folders (B5).
+- B5: REAL GitHub. Never contacted. Unproven assumptions to try in the owner's trial PR: (1) a classic `public_repo` token may create the fork and the
+  branch; (2) a commit in the FORK may use the UPSTREAM sha as parent (true for forks in the same network, not tried); (3) `merge-upstream` on an old fork;
+  (4) the PR check workflow runs on a PR from a fork and passes for a ZIP-shaped submission; (5) CORS: api.github.com allows browser calls with
+  an Authorization header (documented as allowed, not tried from this page); (6) a PR already open from the same branch is not possible (new branch each time).
+- B5: very large submissions (50 pictures-worth) make one API call per file; slow phone connections untested.
 - GitHub Actions (pr-check with the new trigger, sync-live, pages, data-writer), GitHub's UI, Render.
 - `check_bot --strict` with the real live media folder (0 ERROR still to be confirmed by the owner).
 - Live repo: the live workflow still has its own copy of the old guard (B6 replaces it).

@@ -203,6 +203,12 @@
     <p class="hint" id="uploadHint"></p>
     <div class="field"><label for="branchName">اسم الفرع الجديد (انسخه إلى خانة اسم الفرع في GitHub)</label>
       <input type="text" id="branchName" dir="ltr" readonly onclick="this.select()"></div>
+    <div class="field" style="margin-top:1rem"><strong>إرسال مباشر من الصفحة (بدون رفع يدوي)</strong>
+      <label for="ghToken">GitHub token (صلاحية public_repo فقط)</label>
+      <input type="password" id="ghToken" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off">
+      <p class="hint">يبقى التوكن في ذاكرة هذه الصفحة فقط: لا يُحفظ ولا يُرسل إلا إلى api.github.com. أنشئه من github.com/settings/tokens (classic) وأزِله بعد الإرسال. الطريقة اليدوية أعلاه تبقى متاحة.</p>
+      <div class="actions"><button class="btn btn--primary" id="btnSend" type="button">إرسال مباشر إلى GitHub</button></div>
+      <div id="sendReport" hidden></div></div>
     <details style="margin-top:1rem">
       <summary><strong>عندك محاضرة PDF غير موجودة في الموقع؟</strong></summary>
       <p class="hint">استخدم بطاقة ⚡ إن أمكن. أو ارفع PDF إلى مجلد <code dir="ltr">inbox/رقم المادة/</code> في Fork ثم افتح Pull Request. لن تظهر المحاضرة الجديدة في الموقع إلا بعد دمج المشرف للطلب.</p>
@@ -466,6 +472,7 @@ function makeCtx() {                                          // validation cont
   });
 }
 function showPackCard() {
+  formOut = null;
   var box = $('dlBox'); box.innerHTML = ''; $('cardTitle').textContent = subj.name;
   if (subj.inferred && subj.nq === 0) {
     $('cardMeta').textContent = 'لا توجد أسئلة غير محلولة حالياً. يمكنك استخدام بطاقة الرفع السريع لإضافة أسئلة جديدة من تيليجرام أو ملفات PDF.';
@@ -1047,6 +1054,89 @@ $('fZip').onclick = function () {
   }).catch(function (e) { fReport(e.message || String(e), 'note--bad'); }).then(function () { b.disabled = false; });
 };
 fAddRow();
+
+/* --- send to GitHub from the page (token in memory only): fork -> new branch -> one commit (Git Data API) -> pull request --- */
+var GH_API = 'https://api.github.com', ghSleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+function ghMsg(status, j, rl) {
+  if (status === 401) return 'التوكن غير صحيح أو منتهي. أنشئ توكن جديداً بصلاحية public_repo.';
+  if (status === 429 || (status === 403 && rl === '0')) return 'تجاوزت حد طلبات GitHub. انتظر بضع دقائق ثم أعد المحاولة.';
+  if (status === 403) return 'التوكن لا يملك الصلاحية المطلوبة (public_repo).';
+  if (status === 404) return 'لم يُعثر على المستودع. قد لا يكون الـ Fork جاهزاً بعد؛ أعد المحاولة بعد دقيقة.';
+  if (status === 422) return 'GitHub رفض الطلب: ' + ((j && j.message) || '');
+  return 'خطأ من GitHub (' + status + ')';
+}
+function ghCall(method, path, body) {
+  var tok = $('ghToken').value.trim();
+  return fetch(GH_API + path, { method: method, headers: { 'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+    .then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (r.ok) return j;
+        var e = new Error(ghMsg(r.status, j, r.headers && r.headers.get ? r.headers.get('x-ratelimit-remaining') : null)); e.status = r.status; throw e;
+      });
+    }, function () { throw new Error('تعذّر الاتصال بـ GitHub. تحقق من الإنترنت.'); });
+}
+function b64(u8) { var s = '', i, n = 0x8000; for (i = 0; i < u8.length; i += n) s += String.fromCharCode.apply(null, u8.subarray(i, i + n)); return btoa(s); }
+function ghEnsureFork(login, name) {
+  return ghCall('GET', '/repos/' + login + '/' + name).then(function () {
+    return ghCall('POST', '/repos/' + login + '/' + name + '/merge-upstream', { branch: DATA_BRANCH }).catch(function () {});      // best effort: the new branch starts from upstream anyway
+  }, function (e) {
+    if (e.status !== 404) throw e;
+    return ghCall('POST', '/repos/' + REPO + '/forks', { default_branch_only: true }).then(function () {
+      var tries = 0;
+      return (function wait() { return ghSleep(2500).then(function () { return ghCall('GET', '/repos/' + login + '/' + name); }).catch(function (e2) { if (e2.status === 404 && ++tries < 12) return wait(); throw e2; }); })();
+    });
+  });
+}
+function ghSend(files, title, prBody, progress) {
+  var name = REPO.split('/')[1], login, base, repo, treeBase, refd = false;
+  progress('التحقق من التوكن…');
+  return ghCall('GET', '/user').then(function (u) { login = u.login; repo = '/repos/' + login + '/' + name; progress('قراءة آخر نسخة من المستودع الأصلي…'); return ghCall('GET', '/repos/' + REPO + '/git/ref/heads/' + DATA_BRANCH); })
+  .then(function (r) { base = r.object.sha; progress('تجهيز الـ Fork…'); return ghEnsureFork(login, name); })
+  .then(function () {
+    progress('إنشاء فرع جديد…');
+    function mk(again) { SUBMIT_BRANCH = newBranchName(); return ghCall('POST', repo + '/git/refs', { ref: 'refs/heads/' + SUBMIT_BRANCH, sha: base }).catch(function (e) { if (e.status === 422 && again) return mk(false); throw e; }); }
+    return mk(true);
+  })
+  .then(function () { return ghCall('GET', repo + '/git/commits/' + base); })
+  .then(function (c) {
+    treeBase = c.tree.sha; var entries = [];
+    return files.reduce(function (p, f, i) {
+      return p.then(function () { progress('رفع الملف ' + (i + 1) + ' من ' + files.length + '…'); return ghCall('POST', repo + '/git/blobs', f.bytes ? { content: b64(f.bytes), encoding: 'base64' } : { content: f.text, encoding: 'utf-8' }); })
+        .then(function (b) { entries.push({ path: f.path, mode: '100644', type: 'blob', sha: b.sha }); });
+    }, Promise.resolve()).then(function () { return entries; });
+  })
+  .then(function (entries) { progress('إنشاء الـ Commit…'); return ghCall('POST', repo + '/git/trees', { base_tree: treeBase, tree: entries }); })
+  .then(function (t) { return ghCall('POST', repo + '/git/commits', { message: title, tree: t.sha, parents: [base] }); })
+  .then(function (c) { return ghCall('PATCH', repo + '/git/refs/heads/' + SUBMIT_BRANCH, { sha: c.sha }); })
+  .then(function () { progress('فتح Pull Request…'); return ghCall('POST', '/repos/' + REPO + '/pulls', { title: title, head: login + ':' + SUBMIT_BRANCH, base: DATA_BRANCH, body: prBody, maintainer_can_modify: true }); })
+  .then(function (pr) { return pr.html_url; });
+}
+function currentFiles() {
+  if (formOut) return Promise.resolve(formOut.files);
+  if (!subj || !lastOk.length) return Promise.reject(new Error('جهّز الملفات أولاً: تحقّق من رد Claude، أو ابنِ اقتراحاً يدوياً.'));
+  return new Promise(function (res, rej) {
+    withHash(function (h, t) {
+      var b = (quick ? 'quick-' : packName + '-') + h, files = [{ path: 'replies/' + subj.id + '/' + b + '.jsonl', text: t }, { path: 'replies/' + subj.id + '/' + b + '.summary.md', text: buildSummary(h) }];
+      if (!quick) return res(files);
+      intakeFile().then(function (ik) { if (ik) files.push(ik); quick.uploads.forEach(function (u) { files.push({ path: 'sources/' + subj.id + '/' + u.file, text: u.text }); }); res(files); }).catch(rej);
+    });
+  });
+}
+function sendReport(html, cls) { var r = $('sendReport'); r.className = cls; r.innerHTML = html; r.hidden = false; }
+$('btnSend').onclick = function () {
+  var b = $('btnSend'); if (!$('ghToken').value.trim()) { sendReport('الصق التوكن أولاً.', 'note--bad'); return; }
+  b.disabled = true; sendReport('جارٍ الإرسال…', 'note--warn');
+  currentFiles().then(function (files) {
+    var dirs = {}; files.forEach(function (f) { var d = f.path.split('/')[0]; dirs[d] = (dirs[d] || 0) + 1; });
+    var title = 'اقتراح من الصفحة: ' + (formOut ? (formOut.sid ? 'أسئلة جديدة للمادة ' + formOut.sid : 'مادة جديدة') : 'رد على المادة ' + subj.id);
+    var body = 'أُنشئ هذا الطلب من صفحة الطلاب.\n\nالملفات (' + files.length + '): ' + Object.keys(dirs).map(function (d) { return d + '/ × ' + dirs[d]; }).join('، ') + '\n\n' + files.map(function (f) { return '- `' + f.path + '`'; }).join('\n') + '\n\nلا تُدمج قبل أن تنجح الفحوصات.';
+    return ghSend(files, title, body, function (m) { sendReport(esc(m), 'note--warn'); });
+  }).then(function (url) {
+    $('ghToken').value = '';
+    sendReport('<strong>✓ تم الإرسال.</strong> رابط الطلب: <a href="' + esc(url) + '" target="_blank" rel="noopener" dir="ltr">' + esc(url) + '</a><br>تم مسح التوكن من الصفحة. انتظر فحص GitHub ثم المشرف.', 'note--ok');
+  }).catch(function (e) { sendReport(esc(e.message || String(e)) + '<br>يمكنك استخدام الطريقة اليدوية أعلاه.', 'note--bad'); }).then(function () { b.disabled = false; });
+};
 refreshLinks();
 </script>
 </body>
