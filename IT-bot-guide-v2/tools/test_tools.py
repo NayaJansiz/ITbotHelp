@@ -18,11 +18,11 @@ def main():
         os.makedirs(os.path.join(td, 'replies', '11')); open(os.path.join(td, 'replies', '11', 'all-1a2b3c4d.jsonl'), 'w', encoding='utf-8').write(r.stdout)
         m = py(os.path.join(HERE, 'merge_answers.py'), '--data', a.data, '--lectures', a.lectures, '--replies', os.path.join(td, 'replies'))
         c = eval(re.search(r'replies -> (\{.*?\})\n', m.stdout).group(1))
-        check('merge_answers.py on the fake reply: many LECTURE ok, exactly 1 QUOTE-FAIL (the invented quote), 1 NOT-FOUND, nothing INVALID', c.get('LECTURE ok', 0) >= 25 and c.get('QUOTE-FAIL') == 1 and c.get('NOT-FOUND') == 1 and not any(k.startswith('INVALID') for k in c), c)
+        check('merge_answers.py on the fake reply: many LECTURE ok, exactly 1 QUOTE-FAIL (the invented quote), at least 1 NOT-FOUND (the deliberate one; real data may add more when an explanation matches no lecture line), nothing INVALID', c.get('LECTURE ok', 0) >= 25 and c.get('QUOTE-FAIL') == 1 and c.get('NOT-FOUND', 0) >= 1 and not any(k.startswith('INVALID') for k in c), c)
         # set_repo
         page = os.path.join(td, 'index.html'); shutil.copy(os.path.join(ROOT, 'site', 'index.html'), page); orig = open(page, encoding='utf-8').read()
         r = py(os.path.join(HERE, 'set_repo.py'), 'someone/my-repo', '--branch', 'dev', '--page', page); s = open(page, encoding='utf-8').read()
-        check('set_repo.py rewrites only the REPO/BRANCH line', r.returncode == 0 and "var REPO = 'someone/my-repo', BRANCH = 'dev'" in s and re.sub(r"var REPO = '[^']*', BRANCH = '[^']*'", 'X', s) == re.sub(r"var REPO = '[^']*', BRANCH = '[^']*'", 'X', orig), r.stdout + r.stderr)
+        check('set_repo.py rewrites only the REPO/DATA_BRANCH line', r.returncode == 0 and "var REPO = 'someone/my-repo', DATA_BRANCH = 'dev'" in s and re.sub(r"var REPO = '[^']*', DATA_BRANCH = '[^']*'", 'X', s) == re.sub(r"var REPO = '[^']*', DATA_BRANCH = '[^']*'", 'X', orig), r.stdout + r.stderr)
         check('set_repo.py refuses a bad repo name', py(os.path.join(HERE, 'set_repo.py'), 'not a repo', '--page', page).returncode != 0)
         # dev_site: build + serve, fetch the page and the data over HTTP
         with socket.socket() as so: so.bind(('127.0.0.1', 0)); port = so.getsockname()[1]

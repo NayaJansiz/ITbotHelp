@@ -184,6 +184,8 @@
       <a class="btn is-disabled" id="btnPr" href="#" target="_blank" rel="noopener">ج) فتح Pull Request للمشرف</a>
     </div>
     <p class="hint" id="uploadHint"></p>
+    <div class="field"><label for="branchName">اسم الفرع الجديد (انسخه إلى خانة اسم الفرع في GitHub)</label>
+      <input type="text" id="branchName" dir="ltr" readonly onclick="this.select()"></div>
     <details style="margin-top:1rem">
       <summary><strong>عندك محاضرة PDF غير موجودة في الموقع؟</strong></summary>
       <p class="hint">استخدم بطاقة ⚡ إن أمكن. أو ارفع PDF إلى مجلد <code dir="ltr">inbox/رقم المادة/</code> في Fork ثم افتح Pull Request. لن تظهر المحاضرة الجديدة في الموقع إلا بعد دمج المشرف للطلب.</p>
@@ -356,7 +358,15 @@ function validateReply(text, ctx) {
 // </validate>
 
 /* ===== page ===== */
-var REPO = 'nadeembrijawy/IT-bot', DATA_BRANCH = 'main', UPLOAD_BRANCH = 'student-submission/next-upload-2026-11-03', GH = 'https://github.com/' + REPO;
+var REPO = 'nadeembrijawy/IT-bot', DATA_BRANCH = 'main', GH = 'https://github.com/' + REPO;
+/* every submission gets its OWN new branch (never a shared or dated one): submission/<yyyymmdd>-<4 random hex>; the student types it in GitHub's "new branch" box */
+function newBranchName() {
+  var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; }, tag = '';
+  try { var b = new Uint8Array(2); crypto.getRandomValues(b); tag = Array.prototype.map.call(b, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join(''); }
+  catch (e) { tag = Math.floor(Math.random() * 65536).toString(16); while (tag.length < 4) tag = '0' + tag; }
+  return 'submission/' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + tag;
+}
+var SUBMIT_BRANCH = newBranchName();
 var $ = function (id) { return document.getElementById(id); };
 var index = null, subj = null, siteData = null, qblock = '', selected = [], parts = [], lastOk = [], packName = 'all', lecCache = {}, vctx = null, quick = null;
 
@@ -903,12 +913,15 @@ function setBtn(el, href, on) { el.href = href || '#'; el.classList.toggle('is-d
 function refreshLinks() {
   var u = cleanUser($('ghUser').value).replace(/^-+|-+$/g, ''), on = !!(u && subj);
   var repoName = REPO.split('/')[1], dir = subj ? 'replies/' + subj.id : '';
+  var forkBase = 'https://github.com/' + u + '/' + repoName + '/upload/' + DATA_BRANCH;   /* the fork's default branch always exists; the commit form then creates the new branch */
+  $('branchName').value = SUBMIT_BRANCH;
   setBtn($('btnFork'), GH + '/fork', true);
-  setBtn($('btnUpload'), on ? 'https://github.com/' + u + '/' + repoName + '/upload/' + UPLOAD_BRANCH + (quick ? '' : '/' + dir) : '#', on);
-  setBtn($('btnPdf'), on ? 'https://github.com/' + u + '/' + repoName + '/upload/' + UPLOAD_BRANCH + '/inbox/' + subj.id : '#', on);
-  setBtn($('btnPr'), on ? GH + '/compare/main...' + u + ':' + UPLOAD_BRANCH + '?expand=1' : '#', on);
-  if (quick) { $('uploadHint').textContent = on ? 'بعد فك الضغط، ارفع مجلدات replies وsources وintake من داخل ZIP إلى الفرع student-submission/next-upload-2026-11-03 في Fork. هذا الفرع مبني على آخر main الأساسي. لا ترفع إلى main ولا تغيّر الفرع. اضغط Commit changes ثم افتح Pull Request من الزر ج.' : '↑ اكتب اسمك على GitHub بعد الـ Fork'; return; }
-  $('uploadHint').textContent = on ? 'ارفع ملف الرد ' + packName + '-… .jsonl وملف الملخص المطابق .summary.md معاً إلى المجلد ' + dir + '/ على الفرع student-submission/next-upload-2026-11-03 في Fork. لا ترفع إلى main ولا تغيّر الفرع، ولا ترفع المحاضرات مرة أخرى. اضغط Commit changes ثم افتح Pull Request من الزر ج.' : '↑ اكتب اسمك على GitHub بعد الـ Fork';
+  setBtn($('btnUpload'), on ? forkBase + (quick ? '' : '/' + dir) : '#', on);
+  setBtn($('btnPdf'), on ? forkBase + '/inbox/' + subj.id : '#', on);
+  setBtn($('btnPr'), on ? GH + '/compare/' + DATA_BRANCH + '...' + u + ':' + SUBMIT_BRANCH + '?expand=1' : '#', on);
+  var how = ' في نافذة Commit changes اختر «Create a new branch for this commit and start a pull request» واكتب اسم الفرع كما هو في الخانة أدناه: ' + SUBMIT_BRANCH + ' (لا تلتزم على main مباشرة). بعد الـ Commit افتح Pull Request من الزر ج، والهدف يجب أن يكون ' + REPO + '.';
+  if (quick) { $('uploadHint').textContent = on ? 'بعد فك الضغط، ارفع مجلدات replies وsources وintake من داخل ZIP إلى Fork.' + how : '↑ اكتب اسمك على GitHub بعد الـ Fork'; return; }
+  $('uploadHint').textContent = on ? 'ارفع ملف الرد ' + packName + '-… .jsonl وملف الملخص المطابق .summary.md معاً إلى المجلد ' + dir + '/ في Fork، ولا ترفع المحاضرات مرة أخرى.' + how : '↑ اكتب اسمك على GitHub بعد الـ Fork';
 }
 try { var su = localStorage.getItem('bot-gh-user'); if (su) $('ghUser').value = cleanUser(su); } catch (e) {}
 $('ghUser').oninput = function () {

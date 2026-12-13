@@ -26,6 +26,7 @@ def main():
              ('test_media', T('test_media.py', '--data', D), None if have('PIL') else 'pip install pillow'),
              ('test_oneshot', T('test_oneshot.py', '--data', D, '--lectures', L) + (['--node-modules', nm] if jsdom else []), None),
              ('test_tools', T('test_tools.py', '--data', D, '--lectures', L), None),
+             ('test_sync', T('test_sync.py', '--data', D), None),
              ('test_quick', T('test_quick.py', '--data', D, '--lectures', L, '--node-modules', nm), None if (jsdom and os.path.isdir(os.path.join(nm, 'node_modules', 'pdfjs-dist')) and have('pymupdf') and have('bs4')) else 'npm install jsdom pdfjs-dist@3.11.174 (in --node-modules folder) and pip install pymupdf beautifulsoup4')]
     if jsdom:
         steps.append(('smoke_page.js', ['node', os.path.join('tools', 'smoke_page.js'), 'site'], None))

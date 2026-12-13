@@ -9,7 +9,7 @@
    "خطا"
   ],
   "correct_index": 0,
-  "explanation": "في 2PL يُسمح بخفض القفل (Downgrading) في طور الانكماش (shrinking).",
+  "explanation": "في 2PL الأساسي يتم الترقية Upgrade في طور النمو، والتخفيض Downgrade في طور الانكماش. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -27,8 +27,8 @@
    "خطا"
   ],
   "correct_index": 0,
-  "explanation": "في Shadowing تُكتب التعديلات في صفحات ظل ولا تُحدَّث البيانات في أماكنها الأصلية.",
-  "needs_review": 0,
+  "explanation": "في Shadow paging تُكتب التعديلات في صفحات جديدة ولا تُحدَّث الصفحات الأصلية. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -45,8 +45,8 @@
    "خطا"
   ],
   "correct_index": 0,
-  "explanation": "مدير التخزين (Storage manager) مسؤول عن الوصول للبيانات المخزنة.",
-  "needs_review": 0,
+  "explanation": "مدير التخزين هو الواجهة بين البيانات منخفضة المستوى والتطبيقات، ومسؤول عن تخزين البيانات واسترجاعها وتحديثها. (م1)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -63,7 +63,7 @@
    "خطا"
   ],
   "correct_index": 1,
-  "explanation": "القيم NULL تستهلك مساحة تخزين (ولو بتات علم) في قواعد البيانات.",
+  "explanation": "القيم NULL قد تهدر مساحة على مستوى التخزين، لذلك العبارة خاطئة. (م2)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -81,8 +81,8 @@
    "خطا"
   ],
   "correct_index": 0,
-  "explanation": "يستخدم الـ DBMS مخزناً مؤقتاً (Buffer) في عمليات القراءة والكتابة.",
-  "needs_review": 0,
+  "explanation": "يستخدم الـ DBMS مخازن Buffer في الذاكرة لقراءة الكتل من القرص وكتابتها إليه. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -99,8 +99,8 @@
    "خطا"
   ],
   "correct_index": 1,
-  "explanation": "لا يمكن إنشاء أكثر من فهرس أساسي واحد على الجدول لأن الترتيب الفيزيائي واحد.",
-  "needs_review": 0,
+  "explanation": "الفهرس الأساسي مبني على حقل الترتيب، ولا يوجد إلا ترتيب فيزيائي واحد للملف. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -117,7 +117,7 @@
    "خطا"
   ],
   "correct_index": 0,
-  "explanation": "الفهرس الكثيف يحوي كل قيم الخاصية، فيمكن حساب المتوسط منه دون قراءة الجدول.",
+  "explanation": "الفهرس الكثيف يحوي كل قيم الخاصية، فيمكن حساب المتوسط بمسحه دون قراءة الجدول. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -135,8 +135,8 @@
    "خطا"
   ],
   "correct_index": 0,
-  "explanation": "في النمط الأنبوبي (Pipelined) لا تُكتب نتائج مرحلية على القرص.",
-  "needs_review": 0,
+  "explanation": "في النمط pipelined تُمرَّر النتائج مباشرة للعملية التالية دون كتابة نتائج مرحلية. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -153,8 +153,8 @@
    "خطا"
   ],
   "correct_index": 1,
-  "explanation": "محسن الاستعلامات يحتاج معلومات الـ system catalog (الإحصائيات) لتقدير التكاليف.",
-  "needs_review": 0,
+  "explanation": "الاستعلام يعتمد على معلومات الفهرس system catalog (Catalog Information Used in Cost Functions)، فالعبارة خاطئة. (م6)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -171,7 +171,7 @@
    "خطا"
   ],
   "correct_index": 1,
-  "explanation": "سلبية الـ Checkpointing هي زيادة الكلفة أثناء التشغيل العادي، وهو يقلل وقت الاستعادة.",
+  "explanation": "الـ Checkpoint يقلل وقت الاستعادة، وسلبيته تكلفة الكتابة أثناء إنشائه. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -191,13 +191,13 @@
    "كل ما سبق خاطئ",
    "كل ما سبق صحيح"
   ],
-  "correct_index": null,
-  "explanation": null,
-  "needs_review": 0,
+  "correct_index": 3,
+  "explanation": "الإنهاء القسري فشل، والحالة الأخيرة هي terminated لا committed، فالعبارات غير صحيحة. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
-  "excluded": 1,
+  "excluded": 0,
   "pre_text": null
  },
  {
@@ -213,7 +213,7 @@
    "كافة العبارات خاطئة"
   ],
   "correct_index": 3,
-  "explanation": "المحسن يتبع قواعد إرشادية مع الـ views، ويبني شجرة تمثيل للاستعلام في التحسين الإرشادي.",
+  "explanation": "المحسن يعتمد على القواعد الإرشادية مع الـ views، وتُبنى شجرة الاستعلام في التحسين الإرشادي. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -255,7 +255,7 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 3,
-  "explanation": "الفهارس الثانوية على حقل مفتاحي كثيفة وتستخدم مؤشرات سجل، وقد توجد عدة مؤشرات لنفس الـ block، ولا حاجة لـ block anchor.",
+  "explanation": "الفهرس الثانوي على مفتاح كثيف ويستخدم مؤشرات سجلات، وقد تتكرر مؤشرات الكتلة، ولا يحتاج block anchor. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -275,8 +275,8 @@
    "Non-Serializable and not Strict Recoverable"
   ],
   "correct_index": 3,
-  "explanation": "الجدولة فيها دورة T1→T2→T1 فهي غير تسلسلية، وكتابة W3(A) على قيمة T1 غير المثبّتة تخالف Strict.",
-  "needs_review": 0,
+  "explanation": "R1(A) ثم W2(A) ثم W1(A) يشكل دورة في المخطط، وW3(A) قبل commit1 يخرق الصرامة. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -296,7 +296,7 @@
    "كل ما سبق صحيح"
   ],
   "correct_index": 4,
-  "explanation": "كل العبارات صحيحة: لا يمكن دائماً تبديل Select/Project، وتجنب الجداء الديكارتي، ودفع Project وSelect الأكثر تقييداً للأسفل.",
+  "explanation": "كل العبارات من قواعد التحسين الإرشادي: تجنب الجداء الديكارتي، وتحريك PROJECT وSELECT للأسفل. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -380,7 +380,7 @@
    "كل ما سبق صحيح"
   ],
   "correct_index": 4,
-  "explanation": "كل العبارات صحيحة: anti-join، فهرس clustering لأكثر من سجل، تقدير selectivity، وcount عبر فهرس كثيف.",
+  "explanation": "كل العبارات صحيحة: anti-join مع ALL، وفهرس clustering، والـ selectivity تقديرية، وcount عبر فهرس كثيف. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -401,8 +401,8 @@
    "b+c (يعني التاني والتالتة)"
   ],
   "correct_index": 1,
-  "explanation": "في 2PL لا يمكن طلب أقفال جديدة في مرحلة الانكماش. أما الاستعصاء فلا يحدث في Conservative 2PL.",
-  "needs_review": 0,
+  "explanation": "في 2PL لا يُطلب قفل جديد في طور الانكماش، أما conservative فلا يحدث فيه استعصاء. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -422,8 +422,8 @@
    "كل ما سبق"
   ],
   "correct_index": 4,
-  "explanation": "كلفة التنفيذ تشمل الحسابات واستخدام الذاكرة والتخزين الثانوي/القرص.",
-  "needs_review": 0,
+  "explanation": "تشمل كلفة التنفيذ الحسابات واستخدام الذاكرة والتخزين على القرص والتخزين الثانوي. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -443,8 +443,8 @@
    "كل ما سبق خاظئ"
   ],
   "correct_index": 1,
-  "explanation": "الحصول على كل الأقفال المطلوبة قبل بدء المناقلة (Conservative) يمنع الاستعصاء.",
-  "needs_review": 0,
+  "explanation": "أخذ كل الأقفال قبل البدء (conservative 2PL) يمنع الاستعصاء. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -464,8 +464,8 @@
    "كل ما سبق خاظئ"
   ],
   "correct_index": 1,
-  "explanation": "الـ Dirty bit يحدد صفحات الـ Buffer المعدّلة التي يجب كتابتها على القرص.",
-  "needs_review": 0,
+  "explanation": "الـ dirty bit يحدد الـ buffer المعدَّل الذي يجب كتابته على القرص. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -485,8 +485,8 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 2,
-  "explanation": "الـ Spurious tuples تنتج عن ربط جداول بخصائص غير مرتبطة بمفتاح أجنبي/مفتاح.",
-  "needs_review": 0,
+  "explanation": "تنشأ spurious tuples من الربط على خصائص ليست علاقة مفتاح أجنبي/أساسي. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -523,7 +523,7 @@
    "خطأ"
   ],
   "correct_index": 1,
-  "explanation": "الفهرس الأساسي على id يمكن استخدامه في الربط، مثل index nested loop join، فالعبارة خاطئة.",
+  "explanation": "الفهرس الأساسي على id يمكن استخدامه في الربط، كما في index nested-loop join. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,

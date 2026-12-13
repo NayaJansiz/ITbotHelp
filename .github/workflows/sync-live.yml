@@ -1,0 +1,59 @@
+# Refresh this repository's data/ and bot.db copy from the LIVE bot (nadeembrijawy/IT-bot). READ-ONLY on the live repo.
+# Why: students' merged submissions are applied in the live repo, so its bot.db is the truth; the student page is built
+# from data/ here and must see the same subjects and answers. The tool stops if the live db lost rows (see tools/sync_from_live.py).
+# Assumes the live repo is the only writer of questions (the intake/ + replies/ writer in this repo is not used for live data).
+# Not tested on GitHub yet: run it once by hand (Actions -> sync-live -> Run workflow) and read the log.
+name: sync-live
+
+on:
+  schedule:
+    - cron: '30 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-live
+  cancel-in-progress: false
+
+env:
+  LIVE_DB_URL: https://raw.githubusercontent.com/nadeembrijawy/IT-bot/main/bot.db
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: IT-bot-guide-v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Sync data/ and the bot.db copy from the live bot.db
+        run: python tools/sync_from_live.py --live "$LIVE_DB_URL" --data data --bot-db bot.db | tee "$RUNNER_TEMP/sync.txt"
+        # exit 1 = the live db has fewer rows than data/: nothing is written and the run fails on purpose
+
+      - name: Commit (rebase and retry if main moved)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data bot.db
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git commit -m "data: sync from the live bot.db" -m "$(head -n 12 "$RUNNER_TEMP/sync.txt")"
+          ok=0
+          for i in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+            sleep $((i * 5))
+          done
+          test "$ok" = 1
+          gh workflow run pages.yml   # a push made with GITHUB_TOKEN does not trigger pages.yml by itself

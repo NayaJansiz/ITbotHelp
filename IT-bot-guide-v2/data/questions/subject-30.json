@@ -11,7 +11,7 @@
    "14"
   ],
   "correct_index": 3,
-  "explanation": "طريقة الفرصة الثانية (مع جعل بت المرجع 1 عند التحميل) تعطي 14 خطأ صفحة.",
+  "explanation": "بتتبع الفرصة الثانية على السلسلة المعطاة بـ3 إطارات (الصفحة الجديدة بت=1) ينتج 14 خطأ صفحة. (م3)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -31,8 +31,8 @@
    "غير ذلك"
   ],
   "correct_index": 2,
-  "explanation": "الخوارزمية المثلى (Optimal) تعطي 10 أخطاء صفحة لهذه السلسلة مع 3 إطارات.",
-  "needs_review": 0,
+  "explanation": "الخوارزمية المثلى تُخرج الصفحة التي لن تُستخدم أبعد مدة؛ بتطبيقها على السلسلة المعطاة ينتج 10 أخطاء. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -69,7 +69,7 @@
    "False"
   ],
   "correct_index": 1,
-  "explanation": "الحالة غير الآمنة لا تعني حتماً حدوث استعصاء، بل احتمال حدوثه.",
+  "explanation": "الحالة غير الآمنة لا تعني حتماً حدوث استعصاء، بل احتمال حدوثه. (م2)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -88,8 +88,8 @@
    "التقدم فقط",
    "كل ما سبق صحيح"
   ],
-  "correct_index": 3,
-  "explanation": "السيمافور يحقق التبادل الاقصائي والتقدم والانتظار المحدود (مع رتل عادل).",
+  "correct_index": 0,
+  "explanation": "المسيّر الثنائي mutex يحقق الإقصاء التبادلي؛ والمحاضرة لا تضمن به التقدم ولا الانتظار المحدود (الترتيب غير محدد). (م1)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -129,7 +129,7 @@
    "كل ما سبق"
   ],
   "correct_index": 3,
-  "explanation": "sleep & wakeup قد يسبب Lost wakeup وقد يؤدي لاستعصاء ولا يضمن التبادل الاقصائي بذاته.",
+  "explanation": "count غير محمي فلا إقصاء متبادل، ويحدث Lost Wakeup فتنام العمليتان إلى الأبد (استعصاء)؛ فكل ما سبق صحيح. (م1)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -149,8 +149,8 @@
    "A & B"
   ],
   "correct_index": 3,
-  "explanation": "كلا السيمافور والمراقب (Monitor) يستخدمان sleep & wakeup، أما Test&Set فانتظار مشغول.",
-  "needs_review": 0,
+  "explanation": "المسيّر يدير رتل الانتظار بـ sleep/wakeup، والمراقب من حلول الإقصاء بدون انتظار شاغل، أما TestAndSet فانتظار شاغل. (م1)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -169,7 +169,7 @@
    "Waste due to block fit to track size"
   ],
   "correct_index": 0,
-  "explanation": "التجزئة المتغيرة الممتدة تلغي هدر \"ملاءمة السجل للكتلة\" الموجود في التجزئة الثابتة.",
+  "explanation": "التجميع المتغير المتداخل (spanned) يلغي الهدر الناتج عن عدم تطابق السجل مع الكتلة، وهو عيب التجميع الثابت. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -189,7 +189,7 @@
    "None"
   ],
   "correct_index": 0,
-  "explanation": "في Direct mapped قد يتنازع عدة عناوين على نفس السطر فيُنتزع الأقدم.",
+  "explanation": "في Direct Mapped يوجد سطر واحد لكل فهرس، فيحدث تنازع وانتزاع (Conflict) كثير وتنخفض نسبة الإصابة. (م3)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -229,8 +229,8 @@
    "PIPT"
   ],
   "correct_index": 0,
-  "explanation": "أسرع أنواع الكاش VIVT لأنه لا يحتاج ترجمة عناوين قبل الوصول.",
-  "needs_review": 0,
+  "explanation": "في VIVT الفهرسة والوسم بالعنوان الافتراضي دون انتظار MMU، وهو أسرع تصميم نظرياً. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -249,7 +249,7 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 0,
-  "explanation": "Synonyms: عنوانان لبيانات واحدة، وHomonyms: عنوان واحد لبيانات مختلفة.",
+  "explanation": "Synonyms: عنوانان لبيانات واحدة، وHomonyms: عنوان واحد لبيانات مختلفة. (م3)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -268,8 +268,8 @@
    "يضيف المترجم signal تلقائي",
    "يكمل الكود طبيعي"
   ],
-  "correct_index": 1,
-  "explanation": "إذا لم يرسل المنتج signal يبقى المستهلك منتظراً دون إيقاظ، فيحدث استعصاء.",
+  "correct_index": 3,
+  "explanation": "إذا لم توجد عملية منتظرة تضيع الإشارة بلا أثر ويكمل الكود طبيعياً، فلا مجاعة ولا استعصاء. (م1)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -407,13 +407,13 @@
    "P=1, D=0",
    "A & B"
   ],
-  "correct_index": null,
-  "explanation": null,
-  "needs_review": 0,
+  "correct_index": 3,
+  "explanation": "خطأ الصفحة يحدث عندما تكون الصفحة غير موجودة في الذاكرة (P=0) بغض النظر عن قيمة D. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
-  "excluded": 1,
+  "excluded": 0,
   "pre_text": null
  },
  {
@@ -428,7 +428,7 @@
    "A & B"
   ],
   "correct_index": 0,
-  "explanation": "خوارزمية Peterson تحقق متطلبات المنطقة الحرجة الثلاثة مباشرة لعمليتين.",
+  "explanation": "بيترسون يحقق الإقصاء والتقدم والانتظار المحدود مباشرة، بينما TestAndSet البسيط لا يحقق الانتظار المحدود. (م1)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -448,8 +448,8 @@
    "100 150 200 0 30 40 80 95 500"
   ],
   "correct_index": 0,
-  "explanation": "SSTF: من 100 الأقرب 95 ثم 80 ثم 40 ثم 30 ثم 150 ثم 200.",
-  "needs_review": 0,
+  "explanation": "SSTF يخدم الأقرب دائماً من 100: 95 ثم 80 ثم 40 ثم 30 ثم 150 ثم 200، دون المرور بـ 500. (م4)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -488,7 +488,7 @@
    "ليس أي مما سبق"
   ],
   "correct_index": 0,
-  "explanation": "الـ Wear leveling يوزع الكتابة على كتل SSD لإطالة عمر القرص.",
+  "explanation": "الـ Wear leveling يوزع الكتابة على كتل SSD لإطالة عمر القرص. (م4)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -508,7 +508,7 @@
    "لا يمكن أن يكون 0"
   ],
   "correct_index": 2,
-  "explanation": "عدد بتات الفهرس صفر يعني مجموعة واحدة، أي Fully Associative.",
+  "explanation": "عدد بتات الفهرس صفر يعني مجموعة واحدة، أي Fully Associative. (م3)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -588,8 +588,8 @@
    "B + C"
   ],
   "correct_index": 3,
-  "explanation": "TestAndSet تحل المنطقة الحرجة لـ N عملية لكنها لا تضمن الانتظار المحدود.",
-  "needs_review": 0,
+  "explanation": "TestAndSet يحل المنطقة الحرجة لـ N عملية ويحقق الإقصاء والتقدم، لكن نسخته البسيطة لا تضمن الانتظار المحدود. (م1)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -607,13 +607,13 @@
    "Aliasing",
    "كل ما سبق خاطئ"
   ],
-  "correct_index": null,
-  "explanation": null,
-  "needs_review": 0,
+  "correct_index": 0,
+  "explanation": "في الكاش الافتراضي قد تُخزَّن نفس البيانات الفيزيائية في عدة أسطر (Synonyms)، فتبقى النسخ الأخرى قديمة. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
-  "excluded": 1,
+  "excluded": 0,
   "pre_text": null
  },
  {
@@ -628,8 +628,8 @@
    "الإستخدام الصحيح لل semaphore يؤدي إلى حل مشكلة السباق"
   ],
   "correct_index": 3,
-  "explanation": "الاستخدام الصحيح للسيمافور يحل مشكلة السباق (Race condition).",
-  "needs_review": 0,
+  "explanation": "الاستخدام الصحيح للمسيّرات يحقق الإقصاء ويحل السباق؛ أما سوء استخدامها فيسبب الاستعصاء. (م1)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -667,8 +667,8 @@
    "كل ماسبق غير صحيح"
   ],
   "correct_index": 3,
-  "explanation": "الصفحات قد تحتوي فراغاً داخلياً وتوجد على القرص وفي RAM وليست حكراً على برامج المستخدم.",
-  "needs_review": 0,
+  "explanation": "الصفحات قد تسبب تجزؤاً داخلياً في آخر صفحة، وتُخزَّن أيضاً على القرص في الذاكرة الافتراضية، فكل الخيارات خاطئة. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,

@@ -9,8 +9,8 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "يمكن تداخل بنى finish (nested finish) في HJ.",
-  "needs_review": 0,
+  "explanation": "يمكن تداخل async وfinish بشكل اعتباطي (arbitrarily nested)، لذلك العبارة صحيحة. (م2)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -27,8 +27,8 @@
    "False"
   ],
   "correct_index": 1,
-  "explanation": "عمليات الـ intermediate في الـ streams كسولة، ولا تُنفَّذ بدون terminal operation.",
-  "needs_review": 0,
+  "explanation": "العمليات الوسيطة في الـ Stream كسولة ولا تنفذ شيئاً حتى الوصول إلى terminal operation. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -45,7 +45,7 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "يمكن تداخل الـ isolated blocks في Habanero Java.",
+  "explanation": "يمكن تداخل isolated constructs، لكن الداخلية تصبح زائدة (redundant). (م7)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -63,7 +63,7 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "forallChunked تحدد حجم/عدد الأجزاء (المهام) التي تُنشأ عند التكرار في HJ.",
+  "explanation": "معامل chunkSize يحدد حجم المجموعة، فيتحدد عدد المهام ≈ عدد التكرارات ÷ chunkSize. (م4)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -81,8 +81,8 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "wait تُحرر القفل وتضع المسلك في الحالة blocked ضمن wait-set.",
-  "needs_review": 0,
+  "explanation": "wait() تحرر قفل الكائن وتجعل حالة الخيط blocked وتضعه في Wait Set. (م6)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -99,8 +99,8 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "MPI يُستخدم في نموذج الذاكرة الموزعة (Distributed Memory).",
-  "needs_review": 0,
+  "explanation": "MPI هو المعيار الأكثر شيوعاً لبرمجة معمارية الذاكرة الموزعة عبر تمرير الرسائل. (م1)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -117,8 +117,8 @@
    "False"
   ],
   "correct_index": 1,
-  "explanation": "يستطيع الـ actor إنشاء actors جديدة، فالعبارة خاطئة.",
-  "needs_review": 0,
+  "explanation": "الـ Actor يعالج الرسائل ويغير حالته ويرسل رسائل وينشئ Actors جدد (create new actors). (م8)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -135,8 +135,8 @@
    "False"
   ],
   "correct_index": 1,
-  "explanation": "يُحصل على القيمة من Future باستخدام get وليس put.",
-  "needs_review": 0,
+  "explanation": "القيمة تؤخذ من Future بـ get() أما put() فتطلق الحدث في نموذج data flow. (م5)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -153,8 +153,8 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "الـ ReentrantLock يتيح إنشاء Conditions (طوابير انتظار) مستقلة لكل قفل.",
-  "needs_review": 0,
+  "explanation": "من نفس ReentrantLock يمكن إنشاء عدة Condition، ولكل منها waiting-set مستقل. (م6)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -171,7 +171,7 @@
    "False"
   ],
   "correct_index": 1,
-  "explanation": "في المنتج/المستهلك بالـ actors الـ buffer actor هو من يحذف العنصر فعلياً، وليس المستهلك.",
+  "explanation": "actor الـ buffer هو المسؤول الوحيد عن الوصول للبيانات وإزالة العنصر وإرساله للمستهلك. (م8)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -189,8 +189,8 @@
    "False"
   ],
   "correct_index": 1,
-  "explanation": "الـ isolated يضمن الاستثناء المتبادل، فلا يسمح لمهام بتعديل نفس البيانات في نفس اللحظة.",
-  "needs_review": 0,
+  "explanation": "isolated يضمن الإقصاء المتبادل: مهمتان لا تنفذان isolated معاً، فتنتظر إحداهما. (م7)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -207,7 +207,7 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "عدم الحتمية الحميد (Benign nondeterminism) يقبل بسباق بيانات إن كانت النتائج المختلفة مقبولة.",
+  "explanation": "Benign nondeterminism: وجود Data Race مع بقاء جميع النتائج المختلفة مقبولة. (م3)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -287,8 +287,8 @@
    "كل ماسبق صحيح",
    "كل ماسبق خاطئ"
   ],
-  "correct_index": 4,
-  "explanation": "كل العبارات خاطئة: MIMD تنفّذ تعليمات مختلفة، وغياب Datarace لا يضمن الحتمية دائماً، وليس كل مسألة قابلة للتفريع.",
+  "correct_index": 1,
+  "explanation": "غياب Data Race يضمن أن البرنامج functionally وstructurally deterministic. (م3)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -330,8 +330,8 @@
    "كافة الإجابات خاطئة"
   ],
   "correct_index": 4,
-  "explanation": "الأقفال المهيكلة لا تمنع Deadlock، والتسريع لا يساوي work/span دائماً، وزيادة المعالجات لا تسرّع دائماً.",
-  "needs_review": 0,
+  "explanation": "الأقفال قد تسبب Deadlock، وSpeedup=T1/Tp وليس دائماً Work/Span، فالعبارات كلها خاطئة. (م7)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -351,8 +351,8 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 3,
-  "explanation": "RecursiveTask تعيد قيمة وRecursiveAction لا تعيد، والطريقة المطلوب تحقيقها هي compute وليست run.",
-  "needs_review": 0,
+  "explanation": "RecursiveTask تعيد قيمة وRecursiveAction لا تعيد؛ والطريقة المعاد تحقيقها هي compute وليس run. (م2)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -371,13 +371,13 @@
    "اعتمادية البيانات من النوع anti-dependence تعني أن هناك كتابة بعد قراءة على بيانات",
    "كل ما سبق صحيح"
   ],
-  "correct_index": null,
-  "explanation": null,
-  "needs_review": 0,
+  "correct_index": 0,
+  "explanation": "A صحيحة (ذاكرة محلية لكل معالج)؛ ورغم صحة B وD فـC خاطئة فلا يصح E. (م1)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
-  "excluded": 1,
+  "excluded": 0,
   "pre_text": null
  },
  {
@@ -392,13 +392,13 @@
    "كل ما سبق صحيح",
    "كل ما سبق خاطئ"
   ],
-  "correct_index": null,
-  "explanation": null,
-  "needs_review": 0,
+  "correct_index": 3,
+  "explanation": "next() = SIG + WAIT ومسموحة فقط في forallPhased، ويمكن تفريع الحلقات بـ parallel streams. (م4)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
-  "excluded": 1,
+  "excluded": 0,
   "pre_text": null
  },
  {
@@ -414,7 +414,7 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 0,
-  "explanation": "التسلسلي 600، والتوازي = 6 + 100 - 1 = 105، فالتسريع ≈ 5.7 > 5.",
+  "explanation": "زمن Pipeline ≈ 100+6-1=105 مقابل 600 تسلسلياً، فالتسريع ≈5.7 أكبر من 5. (م5)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -456,8 +456,8 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 4,
-  "explanation": "كل العبارات خاطئة: لـ synchronized wait-set واحد، وتحرير القفل يدوي بـ finally، وHand-Over-Hand يزيد التوازي على طول القائمة.",
-  "needs_review": 0,
+  "explanation": "synchronized له wait-set واحد، والأقفال تُحرر صراحة (finally)، وHand-over-Hand يزيد التوازي في كامل القائمة. (م6)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -477,7 +477,7 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 4,
-  "explanation": "في Pipeline بالـ Actors تُحل مشكلة الإنتاجية بتوزيع/تكرار المرحلة البطيئة وليس بزيادة mailbox.",
+  "explanation": "أبطأ مرحلة هي عنق الزجاجة (throughput bottleneck) وتُعالج بـ task parallelism داخلها لا بتكبير mailbox. (م8)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -497,13 +497,13 @@
    "التعليمة finish في إطار HJ",
    "كل ما سبق صحيح"
   ],
-  "correct_index": null,
-  "explanation": null,
-  "needs_review": 0,
+  "correct_index": 2,
+  "explanation": "async ينشئ مهمة فرعية (child task) في إطار HJ، أما finish فتنتظر إنهاء المهام. (م2)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
-  "excluded": 1,
+  "excluded": 0,
   "pre_text": null
  },
  {
@@ -519,8 +519,8 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 1,
-  "explanation": "البرمجة التابعية (functional) تناسبها الـ Future لأنها تُرجع قيمة.",
-  "needs_review": 0,
+  "explanation": "التوازي الوظيفي (Functional Programming) يبنى على Futures: مهام ترجع قيمة. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -582,7 +582,7 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 2,
-  "explanation": "الـ object-based isolation يزيد درجة التوازي لأنه يقفل الكائنات المعنية فقط بدل كل البرنامج.",
+  "explanation": "isolated(obj1,obj2) يحمي الكائنات المشاركة فقط، فيزيد التوازي مقارنة بـ Global isolated. (م7)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -603,8 +603,8 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 3,
-  "explanation": "نحتاج actor لكل منتج (p) وactor لكل مستهلك (c) وactor واحد لإدارة المخزن.",
-  "needs_review": 0,
+  "explanation": "الحل: actor لكل منتج (p) وactor لكل مستهلك (c) وactor واحد لإدارة الـ buffer. (م8)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -623,13 +623,13 @@
    "A + B",
    "كل ماسبق خاطئ."
   ],
-  "correct_index": null,
-  "explanation": null,
-  "needs_review": 0,
+  "correct_index": 1,
+  "explanation": "العدد 7 يمر على actors فلترة 2 و3 و5، فيفحصه 3 actors؛ وعدد الـ actors الكلي ليس 11. (م8)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
-  "excluded": 1,
+  "excluded": 0,
   "pre_text": null
  },
  {
@@ -645,8 +645,8 @@
    "كل ماسبق خاطئ"
   ],
   "correct_index": 0,
-  "explanation": "قانون Amdahl يحسب التسريع الممكن لـ n معالج مع مراعاة الجزء القابل للتفريع من الكود.",
-  "needs_review": 0,
+  "explanation": "Amdahl يحسب حد التسريع لـ P معالج مع أخذ الجزء التسلسلي (القابل للتفريع) بالحسبان. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,

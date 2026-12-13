@@ -56,7 +56,11 @@ const pick = (y, s) => { $('yearSel').value = String(y); $('yearSel').onchange()
   const ta = $('cards').querySelector('textarea:not(.q)'); ta.value = 'شرح معدَّل بيد الطالب.'; ta.oninput(); await sleep(100);
   ok('zip button visible and enabled after a check', !$('btnZip').hidden && !$('btnZip').disabled);
   $('ghUser').value = 'tester'; $('ghUser').oninput();
-  ok('upload link opens the root of the dedicated student-submission branch (ZIP contains several folders)', /github\.com\/tester\/IT-bot\/upload\/student-submission%2Fnext-upload-2026-11-03$/.test($('btnUpload').href) || /github\.com\/tester\/IT-bot\/upload\/student-submission\/next-upload-2026-11-03$/.test($('btnUpload').href), $('btnUpload').href);
+  ok('upload link opens the fork\'s main (ZIP contains several folders); no dated or shared branch in the link', /github\.com\/tester\/IT-bot\/upload\/main$/.test($('btnUpload').href) && !/next-upload|student-submission/.test($('btnUpload').href), $('btnUpload').href);
+  var br = $('branchName').value;
+  ok('a fresh branch name is shown: submission/<yyyymmdd>-<4 hex>', /^submission\/\d{8}-[0-9a-f]{4}$/.test(br), br);
+  ok('the pull-request link compares main with exactly that branch of the student fork', $('btnPr').href === 'https://github.com/nadeembrijawy/IT-bot/compare/main...tester:' + br + '?expand=1', $('btnPr').href);
+  ok('the hint tells the student to create a new branch with that name and not to commit to main', $('uploadHint').textContent.indexOf(br) >= 0 && $('uploadHint').textContent.indexOf('Create a new branch') >= 0, $('uploadHint').textContent);
   saved.length = 0; $('btnZip').click(); await sleep(900);
   ok('zip downloaded as pr-11-<sha8>.zip', saved.length === 1 && /^pr-11-[0-9a-f]{8}\.zip$/.test(saved[0].name), saved.map(s => s.name));
   if (saved.length) fs.writeFileSync(out + '/pr.zip', saved[0].buf);
