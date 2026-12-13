@@ -117,6 +117,23 @@
     <div id="qReport" class="note--ok" style="margin-top:.75rem" hidden></div>
   </article>
 
+  <article class="card is-visible" id="formCard">
+    <h2 class="card__title">✍️ اقترح أسئلة يدوياً (مادة جديدة أو أسئلة جديدة لمادة موجودة)</h2>
+    <div class="field"><label for="fMode">ماذا تريد؟</label>
+      <select id="fMode"><option value="existing">أسئلة جديدة للمادة المختارة أعلاه</option><option value="new">مادة جديدة غير موجودة</option></select></div>
+    <div id="fSubj" hidden>
+      <div class="field"><label for="fName">اسم المادة</label><input type="text" id="fName" maxlength="80"></div>
+      <div class="field"><label for="fYear">السنة</label><select id="fYear"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        <label for="fSem">الفصل</label><select id="fSem"><option>1</option><option>2</option></select>
+        <label for="fTrack">الاختصاص</label><select id="fTrack"><option value="shared">مشترك</option><option value="ai">ذكاء اصطناعي</option><option value="networks">شبكات</option><option value="software">برمجيات</option></select></div>
+    </div>
+    <div id="fRows"></div>
+    <div class="actions"><button class="btn" id="fAdd" type="button">+ سؤال</button>
+      <button class="btn btn--primary" id="fZip" type="button">⬇ تنزيل حزمة الاقتراح (ZIP)</button></div>
+    <p class="hint">حتى 50 سؤالاً و10 صور. الجواب اختياري ويبقى مخفياً حتى يوافق المشرف. تُصغَّر الصور على جهازك.</p>
+    <div id="fReport" hidden></div>
+  </article>
+
   <article class="card" id="packCard">
     <h2 class="card__title" id="cardTitle"></h2>
     <p class="meta" id="cardMeta"></p>
@@ -799,7 +816,7 @@ function makeZip(files) {
   var enc = new TextEncoder(), chunks = [], cd = [], off = 0;
   function u16(v) { return [v & 255, (v >>> 8) & 255]; } function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
   files.forEach(function (f) {
-    var name = enc.encode(f.path), data = enc.encode(f.text), crc = crc32(data);
+    var name = enc.encode(f.path), data = f.bytes || enc.encode(f.text), crc = crc32(data);
     var lh = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
     chunks.push(new Uint8Array(lh), name, data);
     cd.push([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off)), [].slice.call(name));
@@ -911,16 +928,16 @@ $('btnZip').onclick = function () {
 function cleanUser(raw) { return String(raw).trim().replace(/^@/, '').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u064B-\u065F\u0670\u0610-\u061A\u06D6-\u06ED]/g, '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 39); }
 function setBtn(el, href, on) { el.href = href || '#'; el.classList.toggle('is-disabled', !on); }
 function refreshLinks() {
-  var u = cleanUser($('ghUser').value).replace(/^-+|-+$/g, ''), on = !!(u && subj);
+  var u = cleanUser($('ghUser').value).replace(/^-+|-+$/g, ''), on = !!(u && (subj || formOut));
   var repoName = REPO.split('/')[1], dir = subj ? 'replies/' + subj.id : '';
   var forkBase = 'https://github.com/' + u + '/' + repoName + '/upload/' + DATA_BRANCH;   /* the fork's default branch always exists; the commit form then creates the new branch */
   $('branchName').value = SUBMIT_BRANCH;
   setBtn($('btnFork'), GH + '/fork', true);
-  setBtn($('btnUpload'), on ? forkBase + (quick ? '' : '/' + dir) : '#', on);
-  setBtn($('btnPdf'), on ? forkBase + '/inbox/' + subj.id : '#', on);
+  setBtn($('btnUpload'), on ? forkBase + (quick || formOut ? '' : '/' + dir) : '#', on);
+  setBtn($('btnPdf'), on && subj ? forkBase + '/inbox/' + subj.id : '#', on && !!subj);
   setBtn($('btnPr'), on ? GH + '/compare/' + DATA_BRANCH + '...' + u + ':' + SUBMIT_BRANCH + '?expand=1' : '#', on);
   var how = ' في نافذة Commit changes اختر «Create a new branch for this commit and start a pull request» واكتب اسم الفرع كما هو في الخانة أدناه: ' + SUBMIT_BRANCH + ' (لا تلتزم على main مباشرة). بعد الـ Commit افتح Pull Request من الزر ج، والهدف يجب أن يكون ' + REPO + '.';
-  if (quick) { $('uploadHint').textContent = on ? 'بعد فك الضغط، ارفع مجلدات replies وsources وintake من داخل ZIP إلى Fork.' + how : '↑ اكتب اسمك على GitHub بعد الـ Fork'; return; }
+  if (quick || formOut) { $('uploadHint').textContent = on ? 'بعد فك الضغط، ارفع كل المجلدات (replies وsources وintake وproposals وmedia) من داخل ZIP إلى Fork.' + how : '↑ اكتب اسمك على GitHub بعد الـ Fork'; return; }
   $('uploadHint').textContent = on ? 'ارفع ملف الرد ' + packName + '-… .jsonl وملف الملخص المطابق .summary.md معاً إلى المجلد ' + dir + '/ في Fork، ولا ترفع المحاضرات مرة أخرى.' + how : '↑ اكتب اسمك على GitHub بعد الـ Fork';
 }
 try { var su = localStorage.getItem('bot-gh-user'); if (su) $('ghUser').value = cleanUser(su); } catch (e) {}
@@ -929,6 +946,107 @@ $('ghUser').oninput = function () {
   try { localStorage.setItem('bot-gh-user', v); } catch (e) {}
   refreshLinks();
 };
+
+/* --- manual proposals: new subject / new questions (output = tools/apply_pending.py proposal / intake format) --- */
+var FORM_MAX_Q = 50, FORM_MAX_PIC = 10, FORM_MAX_BYTES = 2000000, formOut = null, fRows = [];
+function pictureResizer(file) {                               // File -> Promise<Uint8Array> (JPEG, longest side <= 1280, <= 2 MB)
+  return new Promise(function (res, rej) {
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onerror = function () { rej(new Error('تعذّر فتح الصورة ' + file.name)); };
+    im.onload = function () {
+      var k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      (function tryQ(q) {
+        c.toBlob(function (b) {
+          if (!b) return rej(new Error('تعذّر تصغير الصورة ' + file.name));
+          if (b.size > FORM_MAX_BYTES && q > 0.4) return tryQ(q - 0.2);
+          if (b.size > FORM_MAX_BYTES) return rej(new Error('الصورة كبيرة جداً: ' + file.name));
+          readFile(b, 'buf').then(function (buf) { URL.revokeObjectURL(url); res(new Uint8Array(buf)); }, rej);
+        }, 'image/jpeg', q);
+      })(0.85);
+    };
+    im.src = url;
+  });
+}
+function sha256bytes(u8) { return crypto.subtle.digest('SHA-256', u8).then(function (b) { return [].map.call(new Uint8Array(b), function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }); }
+function fAddRow() {
+  var row = document.createElement('div'); row.className = 'field'; row.style.cssText = 'border-top:1px solid #dde3ea;padding-top:.6rem';
+  var q = document.createElement('textarea'); q.className = 'fq'; q.rows = 2; q.placeholder = 'نص السؤال'; row.appendChild(q);
+  var ob = document.createElement('div'); row.appendChild(ob);
+  function addOpt() { if (ob.children.length >= 6) return; var i = document.createElement('input'); i.type = 'text'; i.className = 'fo'; i.placeholder = 'الخيار ' + LET[ob.children.length]; i.style.display = 'block'; i.style.marginTop = '.3rem'; ob.appendChild(i); }
+  addOpt(); addOpt(); addOpt(); addOpt();
+  var more = document.createElement('button'); more.type = 'button'; more.className = 'btn'; more.textContent = '+ خيار'; more.onclick = addOpt; row.appendChild(more);
+  var a = document.createElement('select'); a.className = 'fa'; a.innerHTML = '<option value="">بلا جواب</option>' + LET.slice(0, 6).split('').map(function (l, i) { return '<option value="' + i + '">الجواب ' + l + '</option>'; }).join(''); row.appendChild(a);
+  var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.className = 'ff'; row.appendChild(f);
+  var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn'; rm.textContent = 'حذف'; rm.onclick = function () { row.remove(); fRows.splice(fRows.indexOf(row), 1); }; row.appendChild(rm);
+  $('fRows').appendChild(row); fRows.push(row);
+}
+function fReport(html, cls) { var r = $('fReport'); r.className = cls; r.innerHTML = html; r.hidden = false; }
+function fCollect() {                                         // -> {errors, items:[{q, opts, ans, file}]}
+  var errors = [], items = [];
+  fRows.forEach(function (row, n) {
+    var q = row.querySelector('.fq').value.trim(), opts = [].slice.call(row.querySelectorAll('.fo')).map(function (i) { return i.value.trim(); }).filter(Boolean);
+    var av = row.querySelector('.fa').value, file = (row.querySelector('.ff').files || [])[0] || null; if (!q && !opts.length && !file) return;
+    var at = 'السؤال ' + (n + 1) + ': ';
+    if (!q) return errors.push(at + 'نص السؤال فارغ');
+    if (opts.length < 2) return errors.push(at + 'يلزم خياران على الأقل');
+    if (new Set(opts.map(flatn)).size !== opts.length) return errors.push(at + 'خياران متطابقان');
+    if (av !== '' && Number(av) >= opts.length) return errors.push(at + 'الجواب خارج الخيارات');
+    if (file && !/^image\//.test(file.type || 'image/')) return errors.push(at + 'الملف ليس صورة');
+    items.push({ q: stripNum(q), opts: opts, ans: av === '' ? null : Number(av), file: file });
+  });
+  if (!items.length && !errors.length) errors.push('اكتب سؤالاً واحداً على الأقل');
+  if (items.length > FORM_MAX_Q) errors.push('الحد الأقصى ' + FORM_MAX_Q + ' سؤالاً في كل إرسال');
+  if (items.filter(function (i) { return i.file; }).length > FORM_MAX_PIC) errors.push('الحد الأقصى ' + FORM_MAX_PIC + ' صور في كل إرسال');
+  return { errors: errors, items: items };
+}
+function formBuild() {                                        // Promise<{files:[{path,text|bytes}], notes:[...]}>
+  var mode = $('fMode').value, c = fCollect(), notes = [], date = new Date().toISOString().slice(0, 10), sub = null;
+  if (mode === 'new') {
+    var name = $('fName').value.trim().replace(/\s+/g, ' ');
+    if (!name || name.length > 80) c.errors.push('اسم المادة من 1 إلى 80 حرفاً');
+    sub = { year: Number($('fYear').value), semester: Number($('fSem').value), name: name, track: $('fTrack').value };
+    if (index.subjects.some(function (x) { return x.year === sub.year && flatn(x.name) === flatn(name); })) notes.push('تنبيه: توجد مادة بهذا الاسم في نفس السنة، ستُضاف أسئلتك إليها.');
+  } else if (!realSubj) c.errors.push('اختر السنة والمادة في الأعلى أولاً');
+  if (c.errors.length) return Promise.reject(new Error(c.errors.join('<br>')));
+  var media = {}, files = [], known = {};
+  var pre = mode === 'existing' ? Promise.all(Object.keys(realSite.t).map(function (k) { return fpOf(realSite.t[k][0], realSite.t[k][1]).then(function (h) { known[h] = k; }); })) : Promise.resolve();
+  return pre.then(function () {
+    return c.items.reduce(function (p, it) {
+      return p.then(function () { return fpOf(it.q, it.opts); }).then(function (h) {
+        it.fp = h; if (known[h]) { it.skip = true; notes.push('سؤال موجود مسبقاً وتم تخطيه: ' + it.q.slice(0, 50)); return; }
+        if (!it.file) return;
+        return pictureResizer(it.file).then(function (u8) { return sha256bytes(u8).then(function (hex) {
+          var id = hex.slice(0, 12); it.image = id;
+          if (!media[id]) { media[id] = { file: 'media/' + id + '.jpg', sha256: hex, original_names: [it.file.name], caption: '' }; files.push({ path: 'media/' + id + '.jpg', bytes: u8 }); }
+        }); });
+      });
+    }, Promise.resolve());
+  }).then(function () {
+    var kept = c.items.filter(function (i) { return !i.skip; });
+    if (!kept.length) throw new Error('كل الأسئلة موجودة مسبقاً');
+    var body, dir;
+    if (mode === 'new') {
+      body = { kind: 'new-subject', subject: sub, polls: kept.map(function (i) { var o = { question: i.q, options: i.opts }; if (i.ans !== null) o.answer = i.ans; if (i.image) o.image = i.image; return o; }), media: media }; dir = 'proposals/';
+    } else {
+      body = { subject: realSubj.id, year: realSubj.year, date: date, media: media, polls: kept.map(function (i) { var o = { fingerprint: i.fp, key: 'f:' + i.fp.slice(0, 12), question: i.q, options: i.opts, action: 'new', batch: '', msg: '' }; if (i.ans !== null) o.answer = i.ans; if (i.image) o.image = i.image; return o; }) }; dir = 'intake/' + realSubj.id + '/';
+    }
+    var text = JSON.stringify(body, null, 1);
+    return sha8(text).then(function (h) { files.unshift({ path: dir + date + '-' + h + '.json', text: text }); return { files: files, notes: notes, n: kept.length, sid: mode === 'new' ? null : realSubj.id }; });
+  });
+}
+$('fMode').onchange = function () { $('fSubj').hidden = $('fMode').value !== 'new'; };
+$('fAdd').onclick = function () { if (fRows.length < FORM_MAX_Q) fAddRow(); };
+$('fZip').onclick = function () {
+  var b = $('fZip'); b.disabled = true; $('fReport').hidden = true;
+  formBuild().then(function (r) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(makeZip(r.files)); a.download = 'pr-form-' + r.files[0].path.split('-').pop().replace('.json', '') + '.zip'; document.body.appendChild(a); a.click(); a.remove();
+    window.__lastZip = r.files.map(function (f) { return f.path; }); formOut = r; $('sendCard').classList.add('is-visible'); refreshLinks();
+    fReport('<strong>✓ جاهز:</strong> ' + r.n + ' سؤال' + (r.notes.length ? '<br>' + r.notes.map(esc).join('<br>') : '') + '<br>فك الضغط وارفع المجلدات كما هي إلى Fork (البطاقة ④ أدناه)، ثم افتح Pull Request.', 'note--ok');
+  }).catch(function (e) { fReport(e.message || String(e), 'note--bad'); }).then(function () { b.disabled = false; });
+};
+fAddRow();
 refreshLinks();
 </script>
 </body>

@@ -1,7 +1,7 @@
 # STATE (update at the end of every batch)
 
-Last updated: 2026-12-13 by batch B3. Baseline: ITbotHelp main 9696b96; live nadeembrijawy/IT-bot main 5abe969.
-Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 (cumulative).
+Last updated: 2026-12-13 by batch B4. Baseline: ITbotHelp main 9696b96; live nadeembrijawy/IT-bot main 5abe969.
+Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 + B4 (cumulative): use `batch4.patch`.
 
 ## Done
 - B0: audit and plan (`handoff/PLAN.md`).
@@ -41,7 +41,21 @@ Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 (cu
   - `tools/test_proposals.py` now 49 checks (B3 section: bind, build, missing file, wrong type, too big, wrong name,
     existing picture not replaced, existing pictures unchanged compare).
 
+- B4 (site form, this batch):
+  - `site/index.html`: new always-visible card "✍️ اقترح أسئلة يدوياً" (ONE card with a mode switch instead of two cards): mode "existing"
+    (questions for the subject picked above) or "new" (name 1-80, year, semester, track ai/networks/software/shared). Rows: question, 2-6 options,
+    optional answer, optional picture. Limits 50 questions / 10 pictures. Arabic errors. Duplicate question (fingerprint) is skipped and reported;
+    same year+name subject gets a warning. `pictureResizer()` = canvas, max 1280 px JPEG, quality steps down until <= 2,000,000 bytes.
+    Picture id = first 12 hex of sha256 of the resized bytes, file `media/<id>.jpg`. Output ZIP (`pr-form-<sha8>.zip`): `proposals/<date>-<sha8>.json`
+    or `intake/<sid>/<date>-<sha8>.json`, plus `media/`. `makeZip` now accepts `bytes`. The send card (fork / upload / PR links) opens after a build.
+  - `tools/apply_pending.py` `apply_intake`: a "new" poll may now carry `answer` (held: needs_review=1, hidden) and `image` (a media id of the same
+    file; bound only if the question has no picture, else NEEDS DECISION). Old intake files behave as before.
+  - `tools/test_forms.py` + `tools/smoke_forms.js` (registered in run_all): form -> ZIPs -> guard -> apply on a temp repo -> replay.
+  - `data/` and `bot.db` NOT changed.
+
 ## Verified (run here, 2026-12-13)
+- B4: `python tools/run_all.py --lectures ../../lectures-repo --node-modules /home/claude/nm` = ALL TESTS PASSED, 15 suites, 0 skipped
+  (test_forms: 18 checks incl. 11 in the jsdom smoke).
 - `python tools/run_all.py --lectures /home/claude/lectures-repo --node-modules /home/claude/nm` = ALL TESTS PASSED,
   14 suites, 0 skipped (incl. new test_proposals, 33 checks in it).
 - `bot_db_tool verify bot.db data --no-media`: VERIFY OK (40 subjects, 1252 questions, integrity_check ok).
@@ -50,6 +64,10 @@ Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 (cu
 - A proposed subject, after `apply --apply`, builds into bot.db with its questions (test_proposals).
 
 ## Not verified
+- B4: the real canvas resize in a browser (jsdom has no canvas; the test swaps in a resizer that returns the fixture bytes). Phone photos with
+  EXIF rotation, HEIC files and very large photos are untested. Try one real phone photo.
+- B4: Arabic layout of the new card on a phone (no visual check was made); RTL/spacing of the option inputs.
+- B4: the page does not yet send to GitHub; the student still uploads the unzipped folders (B5).
 - GitHub Actions (pr-check with the new trigger, sync-live, pages, data-writer), GitHub's UI, Render.
 - `check_bot --strict` with the real live media folder (0 ERROR still to be confirmed by the owner).
 - Live repo: the live workflow still has its own copy of the old guard (B6 replaces it).
@@ -81,5 +99,6 @@ Allowed tracks: ai, networks, shared, software. Years 1-5. Semester 1 or 2.
 ## Decisions (defaults S1-S5 in PLAN.md; none overridden yet)
 
 ## Next
+- (B4 done.) Owner answers assumed: extend apply_intake = yes; limits 50/10; duplicate warning in the page and in the writer.
 - B4 (site forms: new subject and add questions, client-side picture resize, Arabic UI). Start from `handoff/PLAN.md`
   and `handoff/NEXT-PROMPT.md`. The proposal format is in "Interfaces" above; B4 must produce exactly that.

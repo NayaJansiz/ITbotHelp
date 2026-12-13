@@ -129,7 +129,7 @@ def apply_intake(ctx, rel, root):
         e['original_names'] = sorted(set(e.get('original_names', [])) | set(m.get('original_names', [])))
         if m.get('caption') and not e.get('caption'): e['caption'] = m['caption']
         c['pictures'] += 1
-    rows = ctx.rows(sid); byk = {r['key']: r for r in rows}; byfp = {fp_parts(r['question'], r['options'])[2]: r for r in rows}
+    rows = ctx.rows(sid); byk = {r['key']: r for r in rows}; byfp = {fp_parts(r['question'], r['options'])[2]: r for r in rows}; bindings = []
     for p in j.get('polls', []):
         act, key = p.get('action'), p.get('key')
         if act == 'unchanged': c['unchanged'] += 1; continue
@@ -154,9 +154,17 @@ def apply_intake(ctx, rel, root):
                 c['alias (already known)'] += 1; continue
             row = {'id': ctx.next_id, 'key': key, 'subject_id': sid, 'question': p['question'], 'options': p['options'], 'correct_index': None,
                    'explanation': None, 'needs_review': 0, 'answer_source': 0, 'image': None, 'long_question': 0, 'excluded': 1, 'pre_text': None}
+            if 'answer' in p and isinstance(p['answer'], int) and not isinstance(p['answer'], bool) and 0 <= p['answer'] < len(p['options']):
+                row['correct_index'] = p['answer']; row['needs_review'] = 1; c['student answer (held)'] += 1
+                ctx.decide.append(f'{rel}: question {p["question"][:60]!r} has a student answer; hidden until the owner decides')
+            if p.get('image') in (j.get('media') or {}): bindings.append((p['image'], key, row))
             ctx.next_id += 1; rows.append(row); byk[key] = row; byfp[fp] = row; c['new'] += 1
         else: ctx.errors.append(f'{rel}: poll with unknown action {act!r}')
     save_subject(ctx.work, sid, rows)
+    for mid, qkey, row in bindings:                              # a picture is attached only to a question WITHOUT one
+        has_one = bool(row.get('image')) or any(qkey in m.get('used_by', []) for m in ctx.media.values())
+        if has_one: ctx.decide.append(f'{rel}: question {qkey} already has a picture; picture {mid} is NOT attached (owner decision)'); continue
+        ctx.media[mid]['used_by'] = sorted(set(ctx.media[mid]['used_by']) | {qkey}); c['picture attached'] += 1
     ctx.lines.append(f'- `{rel}`: ' + ', '.join(f'{k} {v}' for k, v in c.items()))
 
 def apply_proposal(ctx, rel, root):
