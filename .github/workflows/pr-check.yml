@@ -7,6 +7,7 @@ on:
       - 'IT-bot-guide-v2/replies/**'
       - 'IT-bot-guide-v2/sources/**'
       - 'IT-bot-guide-v2/media/**'
+      - 'IT-bot-guide-v2/proposals/**'
       - 'IT-bot-guide-v2/inbox/**'
       - 'IT-bot-guide-v2/data/**'
       - 'IT-bot-guide-v2/tools/**'

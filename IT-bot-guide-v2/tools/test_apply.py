@@ -99,7 +99,7 @@ def main():
         sh = lambda *c: subprocess.run(list(c), cwd=g, capture_output=True, text=True)
         sh('git', 'init', '-q', '-b', 'main'); sh('git', 'config', 'user.email', 'a@b'); sh('git', 'config', 'user.name', 't')
         os.makedirs(os.path.join(g, 'data')); open(os.path.join(g, 'data', 'x'), 'w').write('1'); sh('git', 'add', '-A'); sh('git', 'commit', '-qm', 'base'); sh('git', 'checkout', '-qb', 'pr')
-        os.makedirs(os.path.join(g, 'replies', '9')); open(os.path.join(g, 'replies', '9', 'a.jsonl'), 'w').write('{}'); os.makedirs(os.path.join(g, 'media')); open(os.path.join(g, 'media', 'aaa.jpg'), 'w').write('p')
+        os.makedirs(os.path.join(g, 'replies', '9')); open(os.path.join(g, 'replies', '9', 'a.jsonl'), 'w').write('{}'); os.makedirs(os.path.join(g, 'media')); open(os.path.join(g, 'media', 'aaaaaaaaaaaa.jpg'), 'w').write('p')
         sh('git', 'add', '-A'); sh('git', 'commit', '-qm', 'ok')
         guard = lambda: subprocess.run([sys.executable, os.path.join(HERE, 'check_pr_paths.py'), '--base', 'main'], cwd=g, capture_output=True, text=True)
         r = guard(); check('PR path guard: only new files in allowed folders -> OK', r.returncode == 0, r.stdout + r.stderr)

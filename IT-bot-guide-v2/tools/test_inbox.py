@@ -65,7 +65,7 @@ def main():
         os.makedirs(os.path.join(inbox, '9999')); make_pdf(os.path.join(inbox, '9999', 'x.pdf')); open(os.path.join(inbox, str(SID), 'broken.pdf'), 'wb').write(b'not a pdf')
         r = ing()
         check('unknown subject id and a broken PDF -> exit 1, both reported, files stay in inbox/', r.returncode == 1 and 'unknown subject id 9999' in r.stdout and 'broken.pdf: ingest failed' in r.stdout and os.path.exists(os.path.join(inbox, '9999', 'x.pdf')) and os.path.exists(os.path.join(inbox, str(SID), 'broken.pdf')), r.stdout[-600:])
-    check('student PR guard allows NEW files under inbox/', 'inbox/' in check_pr_paths.ALLOWED_ADD and 'data/' not in check_pr_paths.ALLOWED_ADD)
+    check('student PR guard allows NEW files under inbox/ and blocks NEW files under data/', check_pr_paths.allowed('A', 'inbox/x.pdf') and not check_pr_paths.allowed('A', 'data/x.json'))
     print('\ntest_inbox ' + ('FAILED' if fails else 'OK')); sys.exit(1 if fails else 0)
 
 if __name__ == '__main__': main()

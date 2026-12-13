@@ -5,6 +5,7 @@ apply_pending.py - the SINGLE WRITER of data/ (Part 2C/3). Python 3.8+, no packa
 Students may ADD new files and revise previously applied intake/reply files in a pull request:
   intake/<subject>/<date>-<sha8>.json      polls from a Telegram export (tools/ingest_polls.py)
   replies/<subject>/<pack>-<sha8>.jsonl    Claude's answers after the student's review (+ <pack>-<sha8>.summary.md)
+  proposals/<date>-<sha8>.json             a NEW subject with its questions (kind "new-subject", from the site page)
   sources/ , media/                        lecture text, figure pages and pictures (content-hash names)
 This tool applies every new or changed intake/reply file, ONE AT A TIME, in the order the files were
 added to git (fallback: path), with the same machine checks as merge_answers.py, and writes a report.
@@ -22,6 +23,11 @@ What it does per file
            Proposed pictures (proposed_media) are only proposals and change nothing here.
   replies: merge_answers.py validates each answer; after an owner-approved merged PR, all reply files are replayed chronologically and each newer valid answer replaces the previous one. NOT-FOUND is a no-op; then
            picture bindings the student CONFIRMED (reply field `img`, `img_edited`) are written to data/media.json used_by.
+A proposal: the subject id is assigned here (max id + 1), never by the student. A subject with the same
+  (year, semester, normalised name) as an existing one is the SAME subject (no duplicate). Questions are added
+  unsolved and hidden (key f:<fingerprint12>); a student answer is kept with needs_review=1 and stays hidden
+  until the owner decides. Mapping: data/subjects-applied.json. Picture references are checked here; binding
+  comes later.
 Exit code 1 = structural ERROR (missing or altered picture, unknown subject, merge failure).
 The report also lists NEEDS DECISION items (conflicts, STUDENT edits, FIGURE answers, rejected lines): approvers decide, no error.
 """
@@ -29,6 +35,9 @@ import argparse, collections, hashlib, json, os, re, shutil, subprocess, sys, te
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from lecturelib import load_subject, save_subject, fp_parts, strip_num, flatn
 from merge_answers import parse_reply
+
+TRACKS = {'ai', 'networks', 'shared', 'software'}                    # the values used in data/subjects.json
+PROPOSAL_RE = re.compile(r'proposals/\d{4}-\d{2}-\d{2}-[0-9a-f]{8}\.json')
 
 def sha_file(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()
 def jload(p, default):
@@ -56,6 +65,10 @@ def find_pending(root, applied, replay_replies=False):
             if not os.path.isdir(d) or not sdir.isdigit(): continue
             for fn in sorted(os.listdir(d)):
                 if fn.endswith(pats): files.append(f'{kind}/{sdir}/{fn}')
+    pdir = os.path.join(root, 'proposals')
+    if os.path.isdir(pdir):
+        for fn in sorted(os.listdir(pdir)):
+            if PROPOSAL_RE.fullmatch(f'proposals/{fn}'): files.append(f'proposals/{fn}')
     if replay_replies:
         # Historical reply files may also be nested one level too deep from old uploads.
         # Re-scan replies recursively only during an owner-approved replay.
@@ -81,7 +94,7 @@ def find_pending(root, applied, replay_replies=False):
                 # are idempotent: unchanged rows do nothing, updates target stable
                 # question keys, and new questions are deduplicated by fingerprint.
                 # Replies are revalidated by merge_answers; the PR still requires review.
-                if rel.startswith(('intake/', 'replies/')):
+                if rel.startswith(('intake/', 'replies/', 'proposals/')):
                     pend.append((rel, h))
                 else:
                     errs.append(f'{rel}: this already-applied file type cannot be edited')
@@ -100,6 +113,8 @@ class Ctx:
         self.next_id = 1 + max([r['id'] for f in os.listdir(os.path.join(work, 'questions')) for r in json.load(open(os.path.join(work, 'questions', f), encoding='utf-8'))] or [0])
         self.errors, self.decide, self.lines = [], [], []
         self.skipped = set()
+        self.prop_map = jload(os.path.join(work, 'subjects-applied.json'), {})   # proposal path -> {'subject_id': n}
+        self.subs_changed = False
     def rows(self, sid): return load_subject(self.work, sid)
 
 def apply_intake(ctx, rel, root):
@@ -144,6 +159,84 @@ def apply_intake(ctx, rel, root):
         else: ctx.errors.append(f'{rel}: poll with unknown action {act!r}')
     save_subject(ctx.work, sid, rows)
     ctx.lines.append(f'- `{rel}`: ' + ', '.join(f'{k} {v}' for k, v in c.items()))
+
+def apply_proposal(ctx, rel, root):
+    """A student's NEW subject. Everything is validated first; nothing changes unless the whole file is valid."""
+    errs = []
+    try:
+        j = json.load(open(os.path.join(root, rel), encoding='utf-8'))
+    except Exception as e:
+        ctx.errors.append(f'{rel}: not valid JSON ({e})'); return
+    if j.get('kind') != 'new-subject': errs.append('kind must be "new-subject"')
+    s = j.get('subject') if isinstance(j.get('subject'), dict) else {}
+    year, sem, track = s.get('year'), s.get('semester'), s.get('track')
+    name = s.get('name').strip() if isinstance(s.get('name'), str) else ''
+    if not (isinstance(year, int) and not isinstance(year, bool) and 1 <= year <= 5): errs.append('year must be a number from 1 to 5')
+    if not (isinstance(sem, int) and not isinstance(sem, bool) and sem in (1, 2)): errs.append('semester must be 1 or 2')
+    if not name or len(name) > 80 or '\n' in name: errs.append('subject name must be 1 to 80 characters on one line')
+    if track not in TRACKS: errs.append(f'track must be one of {sorted(TRACKS)}')
+    polls = j.get('polls') if isinstance(j.get('polls'), list) else []
+    if not polls: errs.append('a new subject needs at least one question')
+    media = j.get('media') if isinstance(j.get('media'), dict) else {}
+    for mid, m in media.items():                                   # pictures: the file must exist and match its sha256
+        p = os.path.join(root, str(m.get('file', '')))
+        if not m.get('file') or not os.path.exists(p): errs.append(f'picture {mid}: file {m.get("file")} is missing'); continue
+        if sha_file(p) != m.get('sha256'): errs.append(f'picture {mid}: file does not match its sha256')
+    for i, p in enumerate(polls, 1):
+        q = (p.get('question') or '').strip() if isinstance(p.get('question'), str) else ''
+        opts = p.get('options')
+        if not q: errs.append(f'question {i}: empty'); continue
+        if not (isinstance(opts, list) and 2 <= len(opts) <= 6 and all(isinstance(o, str) and o.strip() for o in opts)):
+            errs.append(f'question {i}: needs 2 to 6 non-empty options'); continue
+        if len({flatn(o) for o in opts}) != len(opts): errs.append(f'question {i}: two options are the same'); continue
+        if 'answer' in p and not (isinstance(p['answer'], int) and not isinstance(p['answer'], bool) and 0 <= p['answer'] < len(opts)):
+            errs.append(f'question {i}: answer must be the index of one option'); continue
+        if p.get('image') is not None and p.get('image') not in media:
+            errs.append(f'question {i}: picture {p.get("image")} is not in this file')
+    if errs:
+        ctx.errors += [f'{rel}: {e}' for e in errs]; return
+
+    # subject: same proposal again -> the subject it created; same name/year/semester -> that subject; else a new id
+    prev = ctx.prop_map.get(rel)
+    created = False
+    if prev:
+        sid = prev['subject_id']
+        if sid not in ctx.subs: ctx.errors.append(f'{rel}: its subject {sid} is missing from data/'); return
+        if (ctx.subs[sid]['year'], ctx.subs[sid]['semester'], flatn(ctx.subs[sid]['name'])) != (year, sem, flatn(name)):
+            ctx.errors.append(f'{rel}: the subject changed after it was applied (owner decision)'); return
+    else:
+        dup = sorted(k for k, r in ctx.subs.items() if (r['year'], r['semester'], flatn(r['name'])) == (year, sem, flatn(name)))
+        if dup:
+            sid = dup[0]; ctx.decide.append(f'{rel}: subject already exists as {sid} ("{ctx.subs[sid]["name"]}"); its questions are added there')
+        else:
+            sid = max(ctx.subs) + 1 if ctx.subs else 1
+            ctx.subs[sid] = {'id': sid, 'year': year, 'semester': sem, 'name': name, 'track': track}
+            ctx.subs_changed = True; created = True
+            save_subject(ctx.work, sid, [])
+
+    rows = ctx.rows(sid); byk = {r['key']: r for r in rows}; byfp = {fp_parts(r['question'], r['options'])[2]: r for r in rows}
+    c = collections.Counter()
+    for p in polls:
+        q = p['question'].strip(); opts = [o.strip() for o in p['options']]
+        fp = fp_parts(q, opts)[2]; key = 'f:' + fp[:12]
+        if fp in byfp or key in byk: c['already known'] += 1; continue
+        row = {'id': ctx.next_id, 'key': key, 'subject_id': sid, 'question': q, 'options': opts, 'correct_index': None,
+               'explanation': None, 'needs_review': 0, 'answer_source': 0, 'image': None, 'long_question': 0, 'excluded': 1, 'pre_text': None}
+        if 'answer' in p:                                          # a student's answer: held for the owner, never shown yet
+            row['correct_index'] = p['answer']; row['needs_review'] = 1
+            c['student answer (held for owner)'] += 1
+            ctx.decide.append(f'{rel}: question "{q[:60]}" has a student answer; hidden until the owner decides')
+        if p.get('image') is not None: c['picture reference checked'] += 1
+        ctx.next_id += 1; rows.append(row); byk[key] = row; byfp[fp] = row; c['new question'] += 1
+    save_subject(ctx.work, sid, rows)
+    ctx.prop_map[rel] = {'subject_id': sid}
+    if media:
+        for mid, m in media.items():
+            e = ctx.media.setdefault(mid, {'file': m['file'], 'sha256': m['sha256'], 'original_names': [], 'caption': '', 'used_by': []})
+            e['original_names'] = sorted(set(e.get('original_names', [])) | set(m.get('original_names', [])))
+            if m.get('caption') and not e.get('caption'): e['caption'] = m['caption']
+            c['pictures'] += 1
+    ctx.lines.append(f'- `{rel}`: subject {sid} ({"created" if created else "existing"}), ' + ', '.join(f'{k} {v}' for k, v in c.items()))
 
 def resolve_reply_subject(ctx, rel, root):
     if rel.startswith('replies/'):
@@ -223,7 +316,7 @@ def main():
         for rel, h in pend:
             n_err = len(ctx.errors)
             try:
-                (apply_intake if rel.startswith('intake/') else apply_reply)(ctx, rel, root)
+                (apply_intake if rel.startswith('intake/') else apply_proposal if rel.startswith('proposals/') else apply_reply)(ctx, rel, root)
             except Exception as e:                                          # a broken file must not stop the others
                 ctx.errors.append(f'{rel}: could not be processed ({type(e).__name__}: {e})')
             if len(ctx.errors) != n_err:
@@ -243,6 +336,8 @@ def main():
         if a.apply and done:
             jsave(os.path.join(work, 'media.json'), ctx.media)
             if ctx.aliases: jsave(os.path.join(work, 'aliases.json'), ctx.aliases)
+            if ctx.subs_changed: jsave(os.path.join(work, 'subjects.json'), sorted(ctx.subs.values(), key=lambda r: r['id']))
+            if ctx.prop_map: jsave(os.path.join(work, 'subjects-applied.json'), ctx.prop_map)
             applied.update(done); jsave(os.path.join(work, 'applied.json'), applied)
             for dp, _, fns in os.walk(work):                              # copy the result back
                 for fn in fns:

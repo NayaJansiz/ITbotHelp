@@ -24,6 +24,7 @@ def main():
              ('test_inbox', T('test_inbox.py', '--data', D), None if have('pymupdf') and have('PIL') else 'pip install pymupdf pillow'),
              ('test_apply', T('test_apply.py', '--data', D, '--lectures', L), None),
              ('test_media', T('test_media.py', '--data', D), None if have('PIL') else 'pip install pillow'),
+             ('test_proposals', T('test_proposals.py', '--data', D, '--lectures', L), None),
              ('test_oneshot', T('test_oneshot.py', '--data', D, '--lectures', L) + (['--node-modules', nm] if jsdom else []), None),
              ('test_tools', T('test_tools.py', '--data', D, '--lectures', L), None),
              ('test_sync', T('test_sync.py', '--data', D), None),
