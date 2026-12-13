@@ -38,7 +38,9 @@ def main():
         check('one picture -> that file', img[r2['key']] == 'media/aaaaaaaaaaaa.jpg', img)
         check('two pictures -> one stitched image that exists', img[r1['key']].startswith('media/stitched-') and os.path.exists(os.path.join(out, img[r1['key']])), img)
         check('legacy picture + new picture -> stitched (nothing dropped)', img[r3['key']].startswith('media/stitched-') and img[r3['key']] != img[r1['key']], img)
-        st = Image.open(os.path.join(out, img[r3['key']])); check('stitched height = sum of the pictures (width scaled to the widest)', st.width == 500 and st.height == 100 + round(200 * 500 / 400), (st.width, st.height))
+        # 'with' closes the picture file before the temporary folder is deleted (Windows cannot delete an open file)
+        with Image.open(os.path.join(out, img[r3['key']])) as st:
+            check('stitched height = sum of the pictures (width scaled to the widest)', st.width == 500 and st.height == 100 + round(200 * 500 / 400), (st.width, st.height))
         r = run(os.path.join(HERE, 'bot_db_tool.py'), 'verify', old, data); check('verify (round trip) unaffected by media.json', r.returncode == 0, r.stdout + r.stderr)
         # check_bot: no picture lost, hashes ok
         r = run(os.path.join(HERE, 'check_bot.py'), new, '--compare', old, '--media-json', os.path.join(data, 'media.json'), '--strict'); check('check_bot --compare: nothing lost, hashes match, (exit code ignored: the live data has other known ERRORs)', 'had a picture and now have none' not in r.stdout and 'image-hash-mismatch' not in r.stdout and 'COMPARISON' in r.stdout, r.stdout[-600:])
