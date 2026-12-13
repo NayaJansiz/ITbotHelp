@@ -5,7 +5,7 @@ test_proposals.py - B2: NEW-SUBJECT proposals (proposals/<date>-<sha8>.json) and
 Works on temp copies: the real data/ folder is never written. Needs git, Python 3.8+ and the picture fixtures
 in tests/fixtures/media (no packages beyond the tools themselves).
 """
-import argparse, glob, hashlib, json, os, shutil, subprocess, sys, tempfile
+import argparse, glob, hashlib, json, os, shutil, sqlite3, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..'); sys.path.insert(0, HERE)
 from lecturelib import flatn
 
@@ -156,13 +156,74 @@ def main():
         media={mid: {'file': f'media/{mid}.jpg', 'sha256': h, 'original_names': ['x.jpg'], 'caption': 'الشكل'}}))
     r = run(td, data, '--apply')
     mj = applied_state(data, 'media.json')
-    check('valid picture: merged into media.json with used_by empty, file kept', r.returncode == 0 and mid in mj and mj[mid]['used_by'] == [] and mj[mid]['sha256'] == h, (r.stdout[-300:], mj))
+    qkey = next(x['key'] for x in rows(data, BASE_MAX + 1) if x['question'] == 'ما هذا الشكل ؟')
+    check('valid picture: merged into media.json and bound to ITS question (explicit image)', r.returncode == 0 and mid in mj and mj[mid]['used_by'] == [qkey] and mj[mid]['sha256'] == h, (r.stdout[-300:], mj))
+
+    # 2g. B3 pictures end to end: bind, build, check, missing file, bad files, existing pictures untouched
+    from check_bot import connect, run_checks
+    def picture_env(name_hint='x'):
+        td, data = new_env(); pic = sorted(glob.glob(os.path.join(td, 'media', '*.jpg')))[0]
+        h = hashlib.sha256(open(pic, 'rb').read()).hexdigest(); mid = h[:12]
+        shutil.move(pic, os.path.join(td, 'media', mid + '.jpg'))
+        return td, data, mid, h
+    def build_db(td, data, name):
+        out = os.path.join(td, name)
+        rb = subprocess.run([sys.executable, os.path.join(HERE, 'bot_db_tool.py'), 'build', data, out, '--force', '--media-dir', os.path.join(td, 'media')], capture_output=True, text=True)
+        return out, rb
+    def issues_of(db):
+        conn = connect(db); out = run_checks(conn, os.path.dirname(os.path.abspath(db)), None); conn.close(); return out
+
+    td, data, mid, h = picture_env()
+    put(td, '2026-12-13-aaaaaaaa.json', proposal(NAME_A, polls=[{'question': 'ما هذا الشكل ؟', 'options': ['أ', 'ب'], 'answer': 0, 'image': mid}],
+        media={mid: {'file': f'media/{mid}.jpg', 'sha256': h, 'original_names': [], 'caption': 'الشكل'}}))
+    old_db, rbo = build_db(td, data, 'old.db')                  # the state before the apply (no media.json yet)
+    r = run(td, data, '--apply'); assert r.returncode == 0, r.stdout[-400:]
+    newdb, rbn = build_db(td, data, 'new.db')
+    check('B3 build: bot_db_tool build runs with the picture', rbn.returncode == 0, rbn.stdout + rbn.stderr)
+    con = sqlite3.connect(newdb); img = con.execute('SELECT image FROM questions WHERE question=?', ('ما هذا الشكل ؟',)).fetchone(); con.close()
+    check('B3 build: the pictured question gets its file in the image column', img and img[0] == f'media/{mid}.jpg', img)
+    qk = next(x['key'] for x in rows(data, BASE_MAX + 1) if x['question'] == 'ما هذا الشكل ؟')
+    check('B3 check: no image problem for the new subject (file present)', not [x for x in issues_of(newdb) if x[1] == qk], issues_of(newdb)[:3])
+    os.remove(os.path.join(td, 'media', mid + '.jpg'))
+    hid = [x for x in issues_of(newdb) if x[1] == qk]
+    check('B3 check: picture file removed -> ERROR on the hidden new question (caught before release)', len(hid) == 1 and hid[0][0] == 'ERROR' and hid[0][2] == 'image-file-missing-hidden' and hid[0][3].endswith(mid + '.jpg'), hid)
+    shutil.copy(glob.glob(os.path.join(ROOT, 'tests', 'fixtures', 'media', '*.jpg'))[0], os.path.join(td, 'media', mid + '.jpg'))
+    # existing pictures: the old rows keep exactly the same image values after the apply
+    oc = sqlite3.connect(old_db); nc = sqlite3.connect(newdb)
+    old_img = dict(oc.execute('SELECT key, image FROM questions WHERE image IS NOT NULL AND image!=""').fetchall())
+    new_img = dict(nc.execute('SELECT key, image FROM questions WHERE image IS NOT NULL AND image!=""').fetchall()); oc.close(); nc.close()
+    changed = [k for k in old_img if new_img.get(k) != old_img[k]]
+    check('B3 compare: every existing picture unchanged (count and values)', len(old_img) > 0 and not changed and len(old_img) == len([k for k in new_img if k in old_img]), (len(old_img), changed[:3]))
+
+    # bad picture files: wrong type, too big, not named by its content -> rejected, nothing applied
+    td, data, mid, h = picture_env()
+    open(os.path.join(td, 'media', mid + '.png'), 'wb').write(open(os.path.join(td, 'media', mid + '.jpg'), 'rb').read())
+    hp = hashlib.sha256(open(os.path.join(td, 'media', mid + '.png'), 'rb').read()).hexdigest()
+    put(td, '2026-12-13-aaaaaaaa.json', proposal(NAME_A, media={mid: {'file': f'media/{mid}.png', 'sha256': hp}}))
+    r = run(td, data, '--apply'); check('B3 bad file: a JPEG saved as .png is rejected', r.returncode == 1 and 'content is not a real png file' in r.stdout, r.stdout[-300:])
+    td, data, mid, h = picture_env()
+    big = os.path.join(td, 'media', mid + '.jpg'); open(big, 'wb').write(b'\xff\xd8\xff' + b'0' * 2_000_000)
+    hb = hashlib.sha256(open(big, 'rb').read()).hexdigest(); bmid = hb[:12]; os.rename(big, os.path.join(td, 'media', bmid + '.jpg'))
+    put(td, '2026-12-13-aaaaaaaa.json', proposal(NAME_A, media={bmid: {'file': f'media/{bmid}.jpg', 'sha256': hb}}))
+    r = run(td, data, '--apply'); check('B3 bad file: a picture over the size limit is rejected', r.returncode == 1 and 'bytes (allowed' in r.stdout, r.stdout[-300:])
+    td, data, mid, h = picture_env()
+    put(td, '2026-12-13-aaaaaaaa.json', proposal(NAME_A, media={'abcdefabcdef': {'file': f'media/{mid}.jpg', 'sha256': h}}))
+    r = run(td, data, '--apply'); check('B3 bad file: an id that is not the content name is rejected', r.returncode == 1 and 'is not named by its content' in r.stdout, r.stdout[-300:])
+    check('B3 bad file: nothing applied in these cases', not os.path.exists(os.path.join(data, 'applied.json')))
+
+    # an existing question that ALREADY has a picture: the new picture is not attached (owner decides)
+    with_pic = next(x for x in json.load(open(os.path.join(DATA, 'questions', 'subject-2.json'), encoding='utf-8')) if x.get('image'))
+    td, data, mid, h = picture_env(); sub2 = subjects(DATA); s2 = next(s for s in sub2 if s['id'] == 2)
+    put(td, '2026-12-13-aaaaaaaa.json', proposal(s2['name'], year=s2['year'], sem=s2['semester'], track=s2['track'],
+        polls=[{'question': with_pic['question'], 'options': with_pic['options'], 'image': mid}],
+        media={mid: {'file': f'media/{mid}.jpg', 'sha256': h}}))
+    r = run(td, data, '--apply'); mj = applied_state(data, 'media.json')
+    check('B3 existing picture: the question already has one -> new picture NOT attached, decision listed', r.returncode == 0 and 'NOT attached' in r.stdout and with_pic['key'] not in mj.get(mid, {}).get('used_by', []), r.stdout[-300:])
 
     # 2f. a proposed subject survives a real database build
     td, data = new_env(); put(td, '2026-12-13-aaaaaaaa.json', proposal(NAME_A, track='networks')); run(td, data, '--apply')
     db = os.path.join(td, 'bot.db')
     rb = subprocess.run([sys.executable, os.path.join(HERE, 'bot_db_tool.py'), 'build', data, db, '--force'], capture_output=True, text=True)
-    import sqlite3
     if rb.returncode == 0 and os.path.exists(db):
         con = sqlite3.connect(db)
         got = con.execute('SELECT name, track FROM subjects WHERE id=?', (BASE_MAX + 1,)).fetchone()

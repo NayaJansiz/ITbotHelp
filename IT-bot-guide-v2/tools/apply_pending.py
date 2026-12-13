@@ -33,7 +33,7 @@ The report also lists NEEDS DECISION items (conflicts, STUDENT edits, FIGURE ans
 """
 import argparse, collections, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from lecturelib import load_subject, save_subject, fp_parts, strip_num, flatn
+from lecturelib import load_subject, save_subject, fp_parts, strip_num, flatn, picture_problems
 from merge_answers import parse_reply
 
 TRACKS = {'ai', 'networks', 'shared', 'software'}                    # the values used in data/subjects.json
@@ -121,10 +121,9 @@ def apply_intake(ctx, rel, root):
     j = json.load(open(os.path.join(root, rel), encoding='utf-8')); sid = int(j['subject']); c = collections.Counter()
     if sid not in ctx.subs: ctx.errors.append(f'{rel}: unknown subject {sid}'); return
     if int(os.path.basename(os.path.dirname(rel))) != sid: ctx.errors.append(f'{rel}: file is in folder {os.path.dirname(rel)} but says subject {sid}'); return
-    for mid, m in (j.get('media') or {}).items():             # pictures first: a missing/altered picture rejects the whole file
-        p = os.path.join(root, m['file'])
-        if not os.path.exists(p): ctx.errors.append(f'{rel}: picture {m["file"]} is missing from media/'); return
-        if sha_file(p) != m.get('sha256'): ctx.errors.append(f'{rel}: picture {m["file"]} does not match its sha256'); return
+    for mid, m in (j.get('media') or {}).items():             # pictures first: a missing/altered/wrong-type picture rejects the whole file
+        probs = picture_problems(os.path.join(root, m['file']), None, m.get('sha256'))
+        if probs: ctx.errors.append(f'{rel}: picture {m["file"]} {probs[0]}'); return
     for mid, m in (j.get('media') or {}).items():
         e = ctx.media.setdefault(mid, {'file': m['file'], 'sha256': m['sha256'], 'original_names': [], 'caption': '', 'used_by': []})
         e['original_names'] = sorted(set(e.get('original_names', [])) | set(m.get('original_names', [])))
@@ -178,10 +177,9 @@ def apply_proposal(ctx, rel, root):
     polls = j.get('polls') if isinstance(j.get('polls'), list) else []
     if not polls: errs.append('a new subject needs at least one question')
     media = j.get('media') if isinstance(j.get('media'), dict) else {}
-    for mid, m in media.items():                                   # pictures: the file must exist and match its sha256
-        p = os.path.join(root, str(m.get('file', '')))
-        if not m.get('file') or not os.path.exists(p): errs.append(f'picture {mid}: file {m.get("file")} is missing'); continue
-        if sha_file(p) != m.get('sha256'): errs.append(f'picture {mid}: file does not match its sha256')
+    for mid, m in media.items():                                   # pictures: content-named, real image, size and type limits, sha256
+        if not m.get('file'): errs.append(f'picture {mid}: no file given'); continue
+        errs += [f'picture {mid} ({m["file"]}) {x}' for x in picture_problems(os.path.join(root, m['file']), mid, m.get('sha256'))]
     for i, p in enumerate(polls, 1):
         q = (p.get('question') or '').strip() if isinstance(p.get('question'), str) else ''
         opts = p.get('options')
@@ -215,18 +213,22 @@ def apply_proposal(ctx, rel, root):
             save_subject(ctx.work, sid, [])
 
     rows = ctx.rows(sid); byk = {r['key']: r for r in rows}; byfp = {fp_parts(r['question'], r['options'])[2]: r for r in rows}
-    c = collections.Counter()
+    c = collections.Counter(); bindings = []                     # (picture id, question key, row) the student asked for on purpose
     for p in polls:
         q = p['question'].strip(); opts = [o.strip() for o in p['options']]
         fp = fp_parts(q, opts)[2]; key = 'f:' + fp[:12]
-        if fp in byfp or key in byk: c['already known'] += 1; continue
+        if fp in byfp or key in byk:
+            c['already known'] += 1
+            hit = byfp.get(fp) or byk.get(key)
+            if p.get('image') is not None: bindings.append((p['image'], hit['key'], hit))
+            continue
         row = {'id': ctx.next_id, 'key': key, 'subject_id': sid, 'question': q, 'options': opts, 'correct_index': None,
                'explanation': None, 'needs_review': 0, 'answer_source': 0, 'image': None, 'long_question': 0, 'excluded': 1, 'pre_text': None}
         if 'answer' in p:                                          # a student's answer: held for the owner, never shown yet
             row['correct_index'] = p['answer']; row['needs_review'] = 1
             c['student answer (held for owner)'] += 1
             ctx.decide.append(f'{rel}: question "{q[:60]}" has a student answer; hidden until the owner decides')
-        if p.get('image') is not None: c['picture reference checked'] += 1
+        if p.get('image') is not None: bindings.append((p['image'], key, row))
         ctx.next_id += 1; rows.append(row); byk[key] = row; byfp[fp] = row; c['new question'] += 1
     save_subject(ctx.work, sid, rows)
     ctx.prop_map[rel] = {'subject_id': sid}
@@ -236,6 +238,13 @@ def apply_proposal(ctx, rel, root):
             e['original_names'] = sorted(set(e.get('original_names', [])) | set(m.get('original_names', [])))
             if m.get('caption') and not e.get('caption'): e['caption'] = m['caption']
             c['pictures'] += 1
+    for mid, qkey, row in bindings:                              # a picture is attached only to a question WITHOUT one
+        if qkey in ctx.media[mid]['used_by']: c['picture already attached'] += 1; continue
+        has_one = bool(row.get('image')) or any(qkey in m.get('used_by', []) for m in ctx.media.values())
+        if has_one:
+            ctx.decide.append(f'{rel}: question {qkey} already has a picture; picture {mid} is NOT attached (owner decision)')
+            c['picture not attached (question has one)'] += 1; continue
+        ctx.media[mid]['used_by'] = sorted(set(ctx.media[mid]['used_by']) | {qkey}); c['picture attached'] += 1
     ctx.lines.append(f'- `{rel}`: subject {sid} ({"created" if created else "existing"}), ' + ', '.join(f'{k} {v}' for k, v in c.items()))
 
 def resolve_reply_subject(ctx, rel, root):

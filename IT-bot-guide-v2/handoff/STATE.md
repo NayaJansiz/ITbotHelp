@@ -1,7 +1,7 @@
 # STATE (update at the end of every batch)
 
-Last updated: 2026-12-13 by batch B2. Baseline: ITbotHelp main 9696b96; live nadeembrijawy/IT-bot main 5abe969.
-Apply order: `git am batch2.patch` on 9696b96. It contains B0 + B1 + B2 (cumulative).
+Last updated: 2026-12-13 by batch B3. Baseline: ITbotHelp main 9696b96; live nadeembrijawy/IT-bot main 5abe969.
+Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 (cumulative).
 
 ## Done
 - B0: audit and plan (`handoff/PLAN.md`).
@@ -28,6 +28,19 @@ Apply order: `git am batch2.patch` on 9696b96. It contains B0 + B1 + B2 (cumulat
   - `.github/workflows/pr-check.yml` (root): `IT-bot-guide-v2/proposals/**` added to the triggers.
   - `data/` and `bot.db` NOT changed by this batch (verified by `git diff` against B1).
 
+- B3 (pictures end to end, this batch):
+  - `lecturelib.picture_problems(path, mid, sha256)`: one rule set for intake, proposals and check-media. Checks: file
+    present, 1 to 2,000,000 bytes, extension jpg/jpeg/png/webp, real file signature (JPEG/PNG/WEBP bytes), sha256.
+    For PROPOSALS the id must be the first 12 hex of the sha256 and the file name must be that id plus the extension.
+    Intake and check-media do not enforce the name rule (old test fixtures use other names; ingest names by content).
+  - Proposal `image` on a question = an explicit binding: the picture's `used_by` gets that question key. A question
+    that already has a picture (column or existing binding) is NOT changed: the new picture is listed under NEEDS DECISION.
+  - `check_bot`: a missing picture on a HIDDEN question is an ERROR (`image-file-missing-hidden`), so a new subject's
+    picture is caught before release. Visible-row checks unchanged.
+  - `bot_db_tool check-media` uses the same picture rules (prints MISSING / HASH MISMATCH / PROBLEM).
+  - `tools/test_proposals.py` now 49 checks (B3 section: bind, build, missing file, wrong type, too big, wrong name,
+    existing picture not replaced, existing pictures unchanged compare).
+
 ## Verified (run here, 2026-12-13)
 - `python tools/run_all.py --lectures /home/claude/lectures-repo --node-modules /home/claude/nm` = ALL TESTS PASSED,
   14 suites, 0 skipped (incl. new test_proposals, 33 checks in it).
@@ -40,8 +53,9 @@ Apply order: `git am batch2.patch` on 9696b96. It contains B0 + B1 + B2 (cumulat
 - GitHub Actions (pr-check with the new trigger, sync-live, pages, data-writer), GitHub's UI, Render.
 - `check_bot --strict` with the real live media folder (0 ERROR still to be confirmed by the owner).
 - Live repo: the live workflow still has its own copy of the old guard (B6 replaces it).
-- Pictures: a proposal's `image` is only CHECKED (must exist in the file), not bound to the question. Binding and
-  type checks (jpg/png/webp, max size) are B3.
+- `check_bot --strict` on the REAL live media folder: not run here. In this copy the empty `media/` now gives 95 ERRORs
+  (90 visible as before + 5 HIDDEN rows: y3:p62..p66 and f:8f44cb4965e7, all pictures missing here).
+  Owner must confirm that the live media folder has those 5 files; if not, the hidden rows need fixing before release.
 
 ## Interfaces (for B4 site and B5 sending)
 Proposal file `proposals/<yyyy-mm-dd>-<sha8>.json`:
@@ -57,6 +71,8 @@ Allowed tracks: ai, networks, shared, software. Years 1-5. Semester 1 or 2.
 - `y4:m224` and `y4:net12` still have options over 100 characters in LIVE (4 `option-clipped` warnings).
 - Still open from B0: stray `master` branch upstream; `inbox/12/07-git.pdf` + `sources/12/07-git.*` under
   Operations Research 2; nested `replies/8/replies/8/*` and `replies/8/sources/8/*`.
+- Picture consent: proposal pictures are bound only when the student sets `image` explicitly; nothing binds from a poll
+  export (unchanged from the old rule).
 - A new subject needs a lecture folder in `config/subjects.json` before it gets lecture-based answers; until then
   its answers are NOT-FOUND/INFERRED. Owner decides the folder.
 - Student answers on new questions (proposal `answer`) stay hidden. There is no tool yet that releases them. Decide
@@ -65,4 +81,5 @@ Allowed tracks: ai, networks, shared, software. Years 1-5. Semester 1 or 2.
 ## Decisions (defaults S1-S5 in PLAN.md; none overridden yet)
 
 ## Next
-- B3 (pictures end to end). Start from `handoff/PLAN.md` and `handoff/NEXT-PROMPT.md`.
+- B4 (site forms: new subject and add questions, client-side picture resize, Arabic UI). Start from `handoff/PLAN.md`
+  and `handoff/NEXT-PROMPT.md`. The proposal format is in "Interfaces" above; B4 must produce exactly that.

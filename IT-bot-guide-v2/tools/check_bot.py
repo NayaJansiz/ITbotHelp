@@ -107,6 +107,11 @@ def run_checks(conn, base, media_json=None):
             add("WARNING", "explanation-very-short", f"{len(ex)} chars")
         if r["needs_review"]:
             add("WARNING", "needs-review-but-visible")
+    # Pictures on HIDDEN questions (e.g. a new subject not released yet) are checked too: a missing file would break them on release.
+    hidden = conn.execute(f"SELECT q.key, q.image FROM questions q WHERE q.image IS NOT NULL AND q.image!='' AND NOT ({VISIBLE.replace('correct_index', 'q.correct_index').replace('excluded', 'q.excluded')})").fetchall()
+    for r in hidden:
+        if not image_exists(base, r["image"]):
+            issues.append(("ERROR", r["key"], "image-file-missing-hidden", r["image"]))
     return issues
 
 def stats(conn, base):
