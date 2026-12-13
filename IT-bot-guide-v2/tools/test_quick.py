@@ -27,7 +27,8 @@ def main():
     fails = 0
     def check(n, ok, x=''):
         nonlocal fails; print(('PASS  ' if ok else 'FAIL  ') + n + (('  ' + str(x)[:600]) if x and not ok else '')); fails += (not ok)
-    with tempfile.TemporaryDirectory() as td:
+    # ignore_cleanup_errors: on Windows an open file must not turn a finished test into a failure
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
         # ---- inputs: a PDF (page 3 has no text) and a Telegram HTML export
         pdf = os.path.join(td, 'TDM lecture 3.pdf'); doc = fitz.open()
         for i, body in enumerate(['Time division multiplexing gives each source a fixed time slot in every frame. A frame carries one slot per source.',
@@ -68,8 +69,11 @@ def main():
         pg4 = pack.split('<!-- p4 -->')[1].split('\n\n# QUESTIONS')[0]
         check('A. Arabic page: pdf.js text == PyMuPDF text (same letters, same order, after NFKC) and words are separated by spaces', flat(pg4) == flat(unicodedata.normalize('NFKC', ar_ref)) and 'كل منبع' in pg4 and 'تعدد' in pg4, (pg4[:120], flat(pg4)[:60], flat(unicodedata.normalize('NFKC', ar_ref))[:60]))
         # ---- B. the zip
-        z = zipfile.ZipFile(os.path.join(out, 'pr.zip')); names = z.namelist()
-        check('B. zip is valid (CRC of every file)', z.testzip() is None, z.testzip())
+        with zipfile.ZipFile(os.path.join(out, 'pr.zip')) as z:
+            names = z.namelist()
+            crc_problem = z.testzip()
+            contents = {n: z.read(n) for n in names if n.startswith('intake/')}
+        check('B. zip is valid (CRC of every file)', crc_problem is None, crc_problem)
         allowed = ('intake/', 'replies/', 'sources/', 'media/', 'inbox/')
         check('B. only new files under intake/ replies/ sources/ (what check_pr_paths.py allows)', all(n.startswith(allowed) for n in names) and len(names) == 4, names)
         # ---- C. identity parity with tools/ingest_polls.py
@@ -80,7 +84,7 @@ def main():
         for p in pj['polls']:
             if p['action'] == 'new' and 'duplicate_of_msg' not in p: py_new[p['key']] = p
         py_old = sorted(p['key'] for p in pj['polls'] if p['action'] == 'unchanged')
-        page_in = json.loads(z.read([n for n in names if n.startswith('intake/')][0]).decode('utf-8'))
+        page_in = json.loads(contents[[n for n in names if n.startswith('intake/')][0]].decode('utf-8'))
         pg_new = {p['key']: p for p in page_in['polls']}
         check('C. ingest_polls.py found 2 new + 3 known; page found the same 2 new', ip.returncode == 0 and len(py_new) == 2 and len(py_old) == 3 and set(py_new) == set(pg_new), (ip.stderr[-300:], list(py_new), list(pg_new)))
         same = all(all(py_new[k][f] == pg_new[k][f] for f in ('fingerprint', 'question', 'options', 'batch', 'msg', 'action')) for k in py_new if k in pg_new)
@@ -92,7 +96,8 @@ def main():
         shutil.rmtree(os.path.join(repo, 'data', 'provenance'), ignore_errors=True)
         for f in ('media.json', 'aliases.json', 'applied.json'):
             if os.path.exists(os.path.join(repo, 'data', f)): os.remove(os.path.join(repo, 'data', f))
-        z.extractall(repo)
+        with zipfile.ZipFile(os.path.join(out, 'pr.zip')) as z:
+            z.extractall(repo)
         rs = subprocess.run([sys.executable, os.path.join(HERE, 'register_sources.py'), '--data', os.path.join(repo, 'data'), '--sources', os.path.join(repo, 'sources'), '--config', os.path.join(repo, 'config')], capture_output=True, text=True, encoding='utf-8')
         check('D. register_sources.py lists the new lecture for subject 11', rs.returncode == 0 and json.load(open(os.path.join(repo, 'config', 'sources.json')))['11'] == ['tdm-lecture-3'], rs.stdout + rs.stderr)
         before = {r['key']: r for r in json.load(open(os.path.join(repo, 'data', 'questions', 'subject-11.json'), encoding='utf-8'))}

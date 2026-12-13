@@ -27,6 +27,7 @@ def main():
              ('test_proposals', T('test_proposals.py', '--data', D, '--lectures', L), None),
              ('test_live_workflow', T('test_live_workflow.py'), None),
              ('test_forms', T('test_forms.py', '--data', D, '--lectures', L, '--node-modules', nm), None if jsdom else 'npm install jsdom and pass --node-modules'),
+             ('test_import', T('test_import.py', '--data', D, '--lectures', L, '--node-modules', nm), None if jsdom else 'npm install jsdom and pass --node-modules'),
              ('test_send', T('test_send.py', '--data', D, '--lectures', L, '--node-modules', nm), None if jsdom else 'npm install jsdom and pass --node-modules'),
              ('test_oneshot', T('test_oneshot.py', '--data', D, '--lectures', L) + (['--node-modules', nm] if jsdom else []), None),
              ('test_tools', T('test_tools.py', '--data', D, '--lectures', L), None),

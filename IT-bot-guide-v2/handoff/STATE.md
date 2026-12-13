@@ -78,6 +78,18 @@ Apply order: `git am batch6.patch` on 9696b96. It contains B0 + B1 + B2 + B3 + B
     `handoff/OWNER-TRIAL-PR.md` (new owner checklist); NEXT-PROMPT.md says no planned batch remains.
   - `data/` and `bot.db` NOT changed by B6.
 
+## B7 (import a Telegram export into the new-subject form) — apply: `git am batch7.patch` on 9696b96
+- site/index.html: import block (file picker, poll checklist, duplicates and invalid polls marked, "add selected").
+  Import fills the form rows (question + options only). Sender, date and message id are NOT kept. Pictures are never bound
+  from the export; the student picks a picture per row as before. Max 50 rows; export file max 20 MB. New-subject mode only.
+  fAddRow(question, options) takes optional prefill values.
+- Duplicate rule (page and ingest_polls.py): the first occurrence is kept, later copies are dropped.
+- tools/smoke_import.js + tools/test_import.py (registered in run_all): 1 import check set, privacy leaks, picture binding, parity.
+- Windows fixes applied in the repo: test_media.py (with-block around Image.open), test_quick.py (ignore_cleanup_errors, zip closed).
+- Verified here (Linux, same tools as the Windows PC): run_all = ALL TESTS PASSED, 18 suites, 0 skipped. test_import OK (14 checks in the test).
+- NOT verified: a real Telegram export (desktop or phone, any language other than the fixture); the import on Windows browsers; Arabic layout of the import list.
+- Known limit: export formats from Telegram mobile may differ from the Desktop format used by tgParse. Test with one real export first.
+
 ## Verified (run here, 2026-12-13)
 - B6: `run_all.py --lectures /home/claude/lectures-repo --node-modules /home/claude/nm` = ALL TESTS PASSED, 17 suites, 0 skipped (test_live_workflow: 26 checks).
 - B6 dry run of the PATCHED workflow's own run: steps (extracted from the YAML, run in order on a copy of live 5abe969 with a PR branch holding one new-subject proposal + picture):
