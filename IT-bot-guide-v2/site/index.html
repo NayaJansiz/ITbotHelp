@@ -127,6 +127,12 @@
         <label for="fSem">الفصل</label><select id="fSem"><option>1</option><option>2</option></select>
         <label for="fTrack">الاختصاص</label><select id="fTrack"><option value="shared">مشترك</option><option value="ai">ذكاء اصطناعي</option><option value="networks">شبكات</option><option value="software">برمجيات</option></select></div>
     </div>
+    <div id="fImport" hidden>
+      <p class="hint">استيراد من تصدير تيليجرام: اختر <code dir="ltr">messages.html</code> (وإن وُجد <code dir="ltr">messages2.html</code>…). تُنسخ نصوص التصويتات والخيارات فقط: لا أسماء المرسلين ولا التواريخ ولا أرقام الرسائل. الصور تختارها أنت لكل سؤال.</p>
+      <div class="field"><input type="file" id="fImpFile" accept=".html,.htm" multiple></div>
+      <div id="fImpList"></div>
+      <div class="actions"><button class="btn" id="fImpAdd" type="button" hidden>+ أضف المختار إلى الأسئلة</button></div>
+    </div>
     <div id="fRows"></div>
     <div class="actions"><button class="btn" id="fAdd" type="button">+ سؤال</button>
       <button class="btn btn--primary" id="fZip" type="button">⬇ تنزيل حزمة الاقتراح (ZIP)</button></div>
@@ -977,13 +983,13 @@ function pictureResizer(file) {                               // File -> Promise
   });
 }
 function sha256bytes(u8) { return crypto.subtle.digest('SHA-256', u8).then(function (b) { return [].map.call(new Uint8Array(b), function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }); }
-function fAddRow() {
+function fAddRow(qv, ov) {
   var row = document.createElement('div'); row.className = 'field'; row.style.cssText = 'border-top:1px solid #dde3ea;padding-top:.6rem';
-  var q = document.createElement('textarea'); q.className = 'fq'; q.rows = 2; q.placeholder = 'نص السؤال'; row.appendChild(q);
+  var q = document.createElement('textarea'); q.className = 'fq'; q.rows = 2; q.placeholder = 'نص السؤال'; q.value = qv || ''; row.appendChild(q);
   var ob = document.createElement('div'); row.appendChild(ob);
-  function addOpt() { if (ob.children.length >= 6) return; var i = document.createElement('input'); i.type = 'text'; i.className = 'fo'; i.placeholder = 'الخيار ' + LET[ob.children.length]; i.style.display = 'block'; i.style.marginTop = '.3rem'; ob.appendChild(i); }
-  addOpt(); addOpt(); addOpt(); addOpt();
-  var more = document.createElement('button'); more.type = 'button'; more.className = 'btn'; more.textContent = '+ خيار'; more.onclick = addOpt; row.appendChild(more);
+  function addOpt(v) { if (ob.children.length >= 6) return; var i = document.createElement('input'); i.type = 'text'; i.className = 'fo'; i.value = v || ''; i.placeholder = 'الخيار ' + LET[ob.children.length]; i.style.display = 'block'; i.style.marginTop = '.3rem'; ob.appendChild(i); }
+  var start = Math.max(4, (ov || []).length); for (var k = 0; k < start; k++) addOpt(ov ? ov[k] : '');
+  var more = document.createElement('button'); more.type = 'button'; more.className = 'btn'; more.textContent = '+ خيار'; more.onclick = function () { addOpt(''); }; row.appendChild(more);
   var a = document.createElement('select'); a.className = 'fa'; a.innerHTML = '<option value="">بلا جواب</option>' + LET.slice(0, 6).split('').map(function (l, i) { return '<option value="' + i + '">الجواب ' + l + '</option>'; }).join(''); row.appendChild(a);
   var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.className = 'ff'; row.appendChild(f);
   var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn'; rm.textContent = 'حذف'; rm.onclick = function () { row.remove(); fRows.splice(fRows.indexOf(row), 1); }; row.appendChild(rm);
@@ -1043,7 +1049,7 @@ function formBuild() {                                        // Promise<{files:
     return sha8(text).then(function (h) { files.unshift({ path: dir + date + '-' + h + '.json', text: text }); return { files: files, notes: notes, n: kept.length, sid: mode === 'new' ? null : realSubj.id }; });
   });
 }
-$('fMode').onchange = function () { $('fSubj').hidden = $('fMode').value !== 'new'; };
+$('fMode').onchange = function () { $('fSubj').hidden = $('fMode').value !== 'new'; $('fImport').hidden = $('fMode').value !== 'new'; };
 $('fAdd').onclick = function () { if (fRows.length < FORM_MAX_Q) fAddRow(); };
 $('fZip').onclick = function () {
   var b = $('fZip'); b.disabled = true; $('fReport').hidden = true;
@@ -1052,6 +1058,56 @@ $('fZip').onclick = function () {
     window.__lastZip = r.files.map(function (f) { return f.path; }); formOut = r; $('sendCard').classList.add('is-visible'); refreshLinks();
     fReport('<strong>✓ جاهز:</strong> ' + r.n + ' سؤال' + (r.notes.length ? '<br>' + r.notes.map(esc).join('<br>') : '') + '<br>فك الضغط وارفع المجلدات كما هي إلى Fork (البطاقة ④ أدناه)، ثم افتح Pull Request.', 'note--ok');
   }).catch(function (e) { fReport(e.message || String(e), 'note--bad'); }).then(function () { b.disabled = false; });
+};
+/* --- import a Telegram export into the form rows: question + options only (no sender, date or message id is kept) --- */
+var impPolls = [];
+function impRender() {
+  var list = $('fImpList'); list.innerHTML = ''; $('fImpAdd').hidden = !impPolls.length;
+  impPolls.forEach(function (p, i) {
+    var lab = document.createElement('label'); lab.style.display = 'block'; lab.style.marginTop = '.4rem';
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'imp'; cb.dataset.i = String(i); cb.checked = p.ok && !p.dup; cb.disabled = !p.ok;
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + (p.q.length > 90 ? p.q.slice(0, 90) + '…' : p.q) + '  (' + p.options.length + ' خيارات)'));
+    if (p.dup) { var s1 = document.createElement('small'); s1.textContent = ' — مكرر'; lab.appendChild(s1); }
+    if (!p.ok) { var s2 = document.createElement('small'); s2.textContent = ' — ' + p.why; lab.appendChild(s2); }
+    list.appendChild(lab);
+  });
+}
+$('fImpFile').onchange = function () {
+  var files = [].slice.call($('fImpFile').files || []).filter(function (f) { return /\.html?$/i.test(f.name); });
+  impPolls = []; impRender();
+  if (!files.length) return;
+  if (files.some(function (f) { return f.size > 20000000; })) return fReport('ملف التصدير كبير جداً (أكثر من 20 MB).', 'note--bad');
+  Promise.all(files.map(function (f) { return readFile(f, 'text'); })).then(function (texts) {
+    var all = [];
+    texts.forEach(function (t) { all = all.concat(tgParse(t).polls); });
+    all = all.map(function (p) { return { q: stripNum(p.q), options: p.options.filter(Boolean) }; });
+    return Promise.all(all.map(function (p) { return fpOf(p.q, p.options); })).then(function (hs) {
+      var seen = {};
+      impPolls = all.map(function (p, i) {
+        var dup = !!seen[hs[i]], why = '';
+        seen[hs[i]] = true;
+        if (!p.q) why = 'لا يوجد نص للسؤال';
+        else if (p.options.length < 2) why = 'أقل من خيارين';
+        else if (p.options.length > 6) why = 'أكثر من 6 خيارات';
+        else if (new Set(p.options.map(flatn)).size !== p.options.length) why = 'خيارات متطابقة';
+        return { q: p.q, options: p.options, dup: dup, ok: !why, why: why };
+      });
+      impRender();
+      if (!impPolls.length) fReport('لم أجد تصويتات في الملف.', 'note--bad');
+    });
+  }).catch(function (e) { fReport(esc(e.message || String(e)), 'note--bad'); });
+};
+$('fImpAdd').onclick = function () {
+  var picked = [].slice.call($('fImpList').querySelectorAll('input.imp:checked')).map(function (b) { return impPolls[Number(b.dataset.i)]; });
+  if (!picked.length) return fReport('اختر تصويتاً واحداً على الأقل.', 'note--bad');
+  fRows.slice().forEach(function (row) {       // empty rows are replaced by the import
+    var empty = !row.querySelector('.fq').value.trim() && ![].some.call(row.querySelectorAll('.fo'), function (i) { return i.value.trim(); });
+    if (empty) { row.remove(); fRows.splice(fRows.indexOf(row), 1); }
+  });
+  var take = picked.slice(0, Math.max(0, FORM_MAX_Q - fRows.length));
+  take.forEach(function (p) { fAddRow(p.q, p.options); });
+  fReport('<strong>✓ أُضيف ' + take.length + ' سؤالاً</strong>' + (picked.length > take.length ? '<br>تجاوزت الحد (' + FORM_MAX_Q + ' سؤالاً)، أُضيف الأول فقط.' : '') + '<br>الصور: اختر صورة لكل سؤال تريدها فقط. الجواب اختياري.', 'note--ok');
+  $('fImpList').innerHTML = ''; impPolls = []; $('fImpAdd').hidden = true; $('fImpFile').value = '';
 };
 fAddRow();
 
