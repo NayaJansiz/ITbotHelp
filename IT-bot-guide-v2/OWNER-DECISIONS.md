@@ -80,3 +80,11 @@ Fill only what you know; anything blank stays INFERRED (no guessing). Folder nam
 | 37 | ادارة المشاريع | 5 | |
 | 38 | نظم و تطبيقات موزعة | 5 | |
 | 39 | قواعد معطيات معرفية | 5 | |
+
+## B6 decisions (English; defaults used, owner can change)
+- D-B6-1 Tools pin: `TOOLS_REF` required; job fails closed if unset. Owner sets it after pushing B6. (default used)
+- D-B6-2 Lecture text pinned to `240b921…` unless `LECTURES_REF` is set. (default used)
+- D-B6-3 Student PRs are add-only, same shapes as the live guard. Revisions of existing intake/reply files are refused. Change only if you want them back.
+- D-B6-4 Push: 3 rebase retries; refuses if main changed `bot.db` or `.bot-pipeline-state` during the run (re-run).
+- D-B6-5 Hardcoded `y3:p116` repair removed (live row already fixed; dry run showed 0 changed fields).
+- Open for you: Render ignore paths; stray `master`; misfiled `07-git` and nested `replies/8/*`; release of student answers on new questions.

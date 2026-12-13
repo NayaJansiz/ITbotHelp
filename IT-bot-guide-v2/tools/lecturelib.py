@@ -144,3 +144,30 @@ def lec_order(hint, order):
     """lecture files to try for a quote / figure page: the named one first, then the others in lecture order"""
     h = norm_lec(hint, order)
     return ([h] if h else []) + [f for f in order if f != h]
+
+# ---- pictures (B3): one set of rules for intake files, proposals and bot_db_tool check-media ----
+PICTURE_EXT = ('.jpg', '.jpeg', '.png', '.webp')
+MAX_PICTURE_BYTES = 2_000_000
+
+def _picture_signature_ok(data, ext):
+    if ext in ('.jpg', '.jpeg'): return data[:3] == b'\xff\xd8\xff'
+    if ext == '.png': return data[:8] == b'\x89PNG\r\n\x1a\n'
+    if ext == '.webp': return data[:4] == b'RIFF' and data[8:12] == b'WEBP'
+    return False
+
+def picture_problems(path, mid=None, sha256=None):
+    """-> list of problems (empty = fine). mid must be the first 12 hex characters of the sha256 (content name)."""
+    import hashlib
+    if not os.path.isfile(path): return ['is missing from media/']
+    size = os.path.getsize(path)
+    if size == 0 or size > MAX_PICTURE_BYTES: return [f'is {size} bytes (allowed 1 to {MAX_PICTURE_BYTES})']
+    ext = os.path.splitext(path)[1].lower()
+    if ext not in PICTURE_EXT: return [f'type {ext or "(none)"} is not allowed (jpg, jpeg, png, webp)']
+    data = open(path, 'rb').read()
+    if not _picture_signature_ok(data, ext): return [f'content is not a real {ext[1:]} file']
+    h = hashlib.sha256(data).hexdigest()
+    probs = []
+    if sha256 is not None and h != sha256: probs.append('does not match its sha256')
+    if mid is not None and mid != h[:12]: probs.append('is not named by its content (id must be the first 12 characters of its sha256)')
+    if os.path.basename(path) != f'{h[:12]}{ext}' and mid is not None: probs.append(f'file name must be {h[:12]}{ext}')
+    return probs

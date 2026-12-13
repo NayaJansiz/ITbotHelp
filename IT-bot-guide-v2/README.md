@@ -66,3 +66,9 @@ Paste `reply.txt` into step ③ and press *check*. You should see many ✓ verif
 ## Never tested yet
 
 A real browser (only jsdom), a real Claude conversation with a 360,000-character pack, and all the GitHub Actions on GitHub itself. The first PR from a fork is the real test: watch the *Summary* tab of the `pr-check` run.
+
+## B6 — student proposals and the live workflow (English notes)
+- Students propose a new subject or new questions (with pictures) from the site. The page can send a pull request (token kept in memory only) or give a ZIP.
+- Proposals live in `proposals/<yyyy-mm-dd>-<sha8>.json`; pictures in `media/<sha12>.<ext>`. Shared guard: `tools/check_pr_paths.py`.
+- The live workflow is a patch in `live-patch/` (not applied here). It needs the repository variable `TOOLS_REF` (see `handoff/OWNER-TRIAL-PR.md`).
+- Not tested on GitHub yet. Run the owner trial PR before relying on it.

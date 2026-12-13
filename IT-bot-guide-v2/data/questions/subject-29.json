@@ -11,7 +11,7 @@
    "release sensor resources"
   ],
   "correct_index": 2,
-  "explanation": "يجب ألا تُجرى عمليات قاعدة البيانات الثقيلة في onPause() لأنها تبطّئ الانتقال بين الشاشات.",
+  "explanation": "يجب ألا تُجرى عمليات قاعدة البيانات الثقيلة في onPause() لأنها تبطّئ الانتقال بين الشاشات. (م5)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -31,7 +31,7 @@
    "Open"
   ],
   "correct_index": 3,
-  "explanation": "الكلمة open ضرورية في Kotlin ليسمح الصف الأب بالوراثة منه.",
+  "explanation": "الكلمة open ضرورية في Kotlin ليسمح الصف الأب بالوراثة منه. (م3)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -51,7 +51,7 @@
    "ACTION.SEND"
   ],
   "correct_index": 0,
-  "explanation": "ACTION_VIEW يُستخدم لعرض صورة عبر تطبيق المعرض (gallery) انطلاقاً من URI.",
+  "explanation": "ACTION_VIEW يُستخدم لعرض صورة عبر تطبيق المعرض (gallery) انطلاقاً من URI. (م5)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -71,7 +71,7 @@
    "navDestination"
   ],
   "correct_index": 2,
-  "explanation": "الـ NavController هو المنسق المركزي للتنقل بين الوجهات.",
+  "explanation": "NavController هو الواجهة المركزية التي تنسّق التنقل بين الوجهات وتدير المكدس الخلفي. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -127,7 +127,7 @@
    "Broadcast receiver"
   ],
   "correct_index": 0,
-  "explanation": "مدير الـ Activities (Activity Manager) هو المسؤول عن مكدس العودة (back stack).",
+  "explanation": "مدير الـ Activities (Activity Manager) هو المسؤول عن مكدس العودة (back stack). (م1)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -146,8 +146,8 @@
    "Singleton"
   ],
   "correct_index": 0,
-  "explanation": "الـ Generics تسمح بتحديد نوع بيانات مجهول (placeholder) يمكن أن يكون int أو string أو boolean.",
-  "needs_review": 0,
+  "explanation": "الأنواع العامة Generics تسمح لصنف باستخدام نوع بيانات عام كعنصر نائب يُحدَّد عند إنشاء الكائن. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -186,8 +186,8 @@
    "Private"
   ],
   "correct_index": 0,
-  "explanation": "المُعدِّل internal يجعل التصريح متاحاً داخل نفس الوحدة (module) فقط.",
-  "needs_review": 0,
+  "explanation": "internal يجعل التصريح متاحاً داخل نفس الوحدة Module فقط ويمنع الوصول من خارجها. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -224,7 +224,7 @@
    "WorkManager"
   ],
   "correct_index": 2,
-  "explanation": "WorkManager هو المكوّن الذي توصي به Google لمعظم الأعمال الخلفية في Android الحديث.",
+  "explanation": "WorkManager هو المكوّن الذي توصي به Google لمعظم الأعمال الخلفية في Android الحديث. (م4)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -244,8 +244,8 @@
    "A & B"
   ],
   "correct_index": 3,
-  "explanation": "ملف AAB صيغة نشر ولا يُثبَّت مباشرة على الأجهزة، ويحتوي الموارد والكود.",
-  "needs_review": 0,
+  "explanation": "AAB صيغة نشر لا تُثبَّت على الأجهزة، وتحوي محتويات المشروع من موارد وشيفرة. (م4)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -264,8 +264,8 @@
    "Broadcast"
   ],
   "correct_index": 1,
-  "explanation": "الخدمة الأمامية (Foreground service) تستمر بتشغيل الصوت حتى بعد مغادرة التطبيق.",
-  "needs_review": 0,
+  "explanation": "تشغيل الموسيقى بعد مغادرة التطبيق خدمة Foreground Service مع إشعار للمستخدم. (م4)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -284,7 +284,7 @@
    "View System"
   ],
   "correct_index": 0,
-  "explanation": "مدير الموارد (Resource Manager) يوفر وصولاً مركزياً لموارد التطبيق من تخطيطات ونصوص وصور وألوان.",
+  "explanation": "مدير الموارد (Resource Manager) يوفر وصولاً مركزياً لموارد التطبيق من تخطيطات ونصوص وصور وألوان. (م1)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -304,8 +304,8 @@
    "All of the above"
   ],
   "correct_index": 0,
-  "explanation": "فحص الـ action ينجح إذا طابق action الـ Intent أحد actions في الـ filter.",
-  "needs_review": 0,
+  "explanation": "يمرّ الـ Intent باختبار الإجراء إذا طابق action فيه أحد الإجراءات المعلنة في الـ filter. (م5)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -342,7 +342,7 @@
    "Keeps objects values across recompositions"
   ],
   "correct_index": 0,
-  "explanation": "mutableStateOf يجعل التغييرات قابلة للمراقبة، فتُعاد تركيبة الواجهة عند تغيّر القيمة.",
+  "explanation": "mutableStateOf ينشئ حالة قابلة للمراقبة، فيؤدي تغيّرها إلى إعادة التركيب recomposition. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -361,8 +361,8 @@
    "you can initialize the UI by  instantiating a tree of widgets."
   ],
   "correct_index": 1,
-  "explanation": "في Compose التصريحي تكون الودجات عديمة الحالة نسبياً ولا تكشف setters/getters.",
-  "needs_review": 0,
+  "explanation": "عناصر Compose غير قابلة للتعديل بعد إنشائها؛ تُحدَّث بإعادة التركيب بمدخلات جديدة. (م1)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -380,7 +380,7 @@
    "In class's header...."
   ],
   "correct_index": 0,
-  "explanation": "المُنشئ الثانوي يجب أن يفوّض (delegate) للمُنشئ الأساسي إن وُجد.",
+  "explanation": "جسم المُنشئ الثانوي يأتي بعد تهيئة المُنشئ الأساسي، ويجب أن يستدعيه. (م3)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -400,8 +400,8 @@
    "ART replaces the need for core runtime libraries."
   ],
   "correct_index": 0,
-  "explanation": "الـ ART يعتمد الترجمة المسبقة (Ahead-of-Time) بخلاف Dalvik الذي كان يعتمد JIT.",
-  "needs_review": 0,
+  "explanation": "ART يعتمد الترجمة المسبقة AOT عند التثبيت، بخلاف Dalvik الذي اعتمد JIT. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -420,7 +420,7 @@
    "set of tools required to develop, debug, and test Android applications."
   ],
   "correct_index": 1,
-  "explanation": "الـ HAL يوفر واجهات قياسية تكشف إمكانيات العتاد لإطار عمل Java API.",
+  "explanation": "الـ HAL يوفر واجهات قياسية تكشف إمكانيات العتاد لإطار عمل Java API. (م1)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -439,7 +439,7 @@
    "It ignores the requirements and install the app with camera enabled."
   ],
   "correct_index": 0,
-  "explanation": "إعلان الكاميرا كمتطلب في المانيفست يمنع تثبيت التطبيق من Google Play على أجهزة بلا كاميرا.",
+  "explanation": "إعلان الكاميرا كمتطلب في المانيفست يمنع تثبيت التطبيق من Google Play على أجهزة بلا كاميرا. (م4)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -459,7 +459,7 @@
    "Nodes contain all information needed to decide on each node's size and location in 3D coordinates."
   ],
   "correct_index": 1,
-  "explanation": "في طور التخطيط (layout) يُقاس الأب قبل أبنائه، لكن يُحدَّد حجمه وموضعه بعد أبنائه.",
+  "explanation": "في طور التخطيط تُقاس العُقد الأب قبل أبنائها، ثم يُحدَّد حجمها وموضعها بعد الأبناء. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -479,7 +479,7 @@
    "Destroyed"
   ],
   "correct_index": 1,
-  "explanation": "الشاشة المرئية لكن غير المركّزة (نوافذ متعددة) تكون في حالة Paused.",
+  "explanation": "الشاشة المرئية لكن غير المركّزة (نوافذ متعددة) تكون في حالة Paused. (م5)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -498,7 +498,7 @@
    "No need for activities anymore."
   ],
   "correct_index": 0,
-  "explanation": "التطبيقات الحديثة تستخدم Activity واحداً مع وجهات واجهة متعددة عبر Navigation Compose.",
+  "explanation": "التطبيقات الحديثة تستخدم Activity واحداً مع وجهات واجهة متعددة عبر Navigation Compose. (م4)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -517,7 +517,7 @@
    "Can't have properties."
   ],
   "correct_index": 0,
-  "explanation": "الـ data class يولّد المترجم لها equals() وhashCode() وtoString().",
+  "explanation": "الـ data class يولّد المترجم لها equals() وhashCode() وtoString(). (م3)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -535,7 +535,7 @@
    "Singleton object inside other class."
   ],
   "correct_index": 1,
-  "explanation": "الـ companion object كائن وحيد (singleton) داخل الصف.",
+  "explanation": "الـ companion object كائن وحيد (singleton) داخل الصف. (م3)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -554,8 +554,8 @@
    "If you require the composable size to be fixed regardless the incoming constraints from it's parent."
   ],
   "correct_index": 2,
-  "explanation": "requiredSize يفرض حجماً ثابتاً للعنصر بغض النظر عن قيود أبيه.",
-  "needs_review": 0,
+  "explanation": "requiredSize يفرض حجماً ثابتاً للمكوّن بغض النظر عن قيود الأب الواردة. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -572,8 +572,8 @@
    "UI-only, temporary state."
   ],
   "correct_index": 0,
-  "explanation": "rememberSaveable للحالة المرئية للمستخدم التي يجب أن تبقى بعد تدوير الشاشة.",
-  "needs_review": 0,
+  "explanation": "rememberSaveable يحفظ الحالة المرئية للمستخدم عبر تغيّر الإعدادات مثل تدوير الشاشة. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -592,7 +592,7 @@
    "Extras"
   ],
   "correct_index": 3,
-  "explanation": "الـ Extras ليست من خصائص تحديد هدف الـ Intent (resolution)، بخلاف Action وData وCategory.",
+  "explanation": "الـ Extras ليست من خصائص تحديد هدف الـ Intent (resolution)، بخلاف Action وData وCategory. (م5)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -631,8 +631,8 @@
    "((Int) -> String)?"
   ],
   "correct_index": 3,
-  "explanation": "النوع ((Int) -> String)? هو نوع دالة تقبل Int وتعيد String ويمكن أن تكون null.",
-  "needs_review": 0,
+  "explanation": "نوع الدالة القابل للإلغاء يُكتب ((Int) -> String)? كما في extraTreat. (م2)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -651,8 +651,8 @@
    "Notifications channels"
   ],
   "correct_index": 3,
-  "explanation": "قنوات الإشعارات ليست من الخدمات القياسية لنواة Linux.",
-  "needs_review": 0,
+  "explanation": "الخدمات القياسية: security وmemory & process management وfile & network I/O وdevice drivers. (م1)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,

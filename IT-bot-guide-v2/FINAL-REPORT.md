@@ -1,107 +1,59 @@
-# التقرير النهائي — بنك أسئلة IT-bot (2026-10-21)
+# FINAL-REPORT — student proposals from the site (after batch B6)
 
-## الخلاصة في ثلاثة أسطر
+Previous report (2026-10-21, Arabic): `FINAL-REPORT-2026-10-21.md`.
+Baseline: ITbotHelp `main` 9696b96. Live bot repo `nadeembrijawy/IT-bot` `main` 5abe969 (read-only in this work).
+Nothing was pushed, no Render change, no change to the live repo, no token used.
 
-1. **البيانات والتوثيق جاهزان**: ثلاث مشاكل في الأسئلة أُصلحت، وكل الفحوص تمرّ (0 ERROR)، وقاعدة جديدة مبنية من `data/` تنتظر النشر فقط.
-2. **تجربة Claude الحقيقية أُجريت** على حزمة واحدة (12 سؤالاً): الصيغة سليمة 12/12، اقتباسان حقيقيان، عشرة أسئلة «غير موجود في هذه المحاضرة» لأنها فعلاً من محاضرات أخرى، وصفر موافقة مع الأجوبة المخزَّنة (خلافان يحتاجان حكمك).
-3. **الباقي قراراتك**: النشر، خلافان في سؤالين، وجدول ربط المواد بالمجلدات. لا شيء منها يحتاج عملاً تقنياً إضافياً مني.
+## 1. What works now (in ITbotHelp, tested here)
+- A student can propose a NEW SUBJECT with questions and pictures from the site page (B4), or add questions to an existing subject.
+- The page can send that as one pull request from the student's own GitHub account (B5). ZIP and manual upload still work.
+- The owner's single writer assigns the subject id, hides new questions, keeps student answers hidden until approved, and binds pictures only when the student chose the picture for a question (B2, B3).
+- B6: one shared path guard (`tools/check_pr_paths.py`), used by both the website tests and the live workflow patch.
+  Its allowed shapes now match the live guard (no more loose `inbox/` or `sources/` rules).
+- B6: `live-patch/student-submissions.yml` (+ `.patch`) is the patched live workflow. It is NOT applied to the live repo.
+  Changes: tools pinned to `vars.TOOLS_REF` (job stops if unset), shared guard, no hardcoded `y3:p116` repair,
+  `proposals/**` triggers, lecture text pinned, push with 3 rebase retries that refuses if `bot.db` changed on main.
 
----
+## 2. Verified here (real output)
+- `python tools/run_all.py --lectures /home/claude/lectures-repo --node-modules /home/claude/nm` = ALL TESTS PASSED, 17 suites (incl. new `test_live_workflow`: 26 checks).
+  (Baseline before B6 changes: 16 suites, ALL TESTS PASSED.)
+- Dry run of the PATCHED workflow's own `run:` steps (extracted from the YAML, executed in order on a copy of the live repo,
+  with a PR branch that adds one new-subject proposal and its picture):
+  - empty `TOOLS_REF` -> job stops at once (exit 1); real 40-char SHA -> continues;
+  - guard: `OK: only new files of the allowed shapes`;
+  - apply: subject 41 created, 1 question added (hidden), student answer held, picture attached;
+  - build: 1253 questions, integrity_check ok, check_bot ERRORS: 0, WARNINGS: 925 (same kinds as before);
+  - compare with live: 1 key added, 0 removed, **0 changed fields on existing keys** (so the removed y3:p116 repair changes nothing).
+- Live data check (on a copy of live bot.db + live media): `check_bot --strict` = ERRORS: 0.
+  All 95 pictured rows have their file; the 5 hidden rows y3:p62..p66 have their picture file present.
+  This answers the earlier open question.
+- Live `y3:p116` already has the fixed 3 options with correct answer B, so removing the hardcoded repair is safe.
+- The patch applies cleanly to the live file at 5abe969 (`git apply --check` on a clean clone).
 
-## 1. ما هو جاهز الآن
+## 3. NOT verified (say so when reporting)
+- GitHub itself: Actions runs, the PR check on a fork PR, `gh api` commit-to-PR lookup, the push retry under a real race.
+- Real GitHub API from the site (B5): fork creation, branch, commit, PR. Still mocked tests only.
+- Real browser canvas resize, HEIC/EXIF phone photos, Arabic layout on a phone (B4).
+- Render: whether pushes that touch only `data/`, `bot.db` or `.bot-pipeline-state` redeploy the bot. Not changed here.
+- Pin of `TOOLS_REF`: the owner must set it to the SHA of the batch-6 commit after it is pushed (see OWNER-TRIAL-PR.md).
+- Lecture-text pin default `240b921…` is the commit used in these tests; check it is still wanted.
 
-| الملف / المجلد | ما فيه |
-|---|---|
-| `C:\Users\nayaj\Desktop\IT-bot\bot.db.new` | قاعدة البوت النهائية (487424 بايت، md5 `129128fcb8d9c3fa3c71ba7d2aee32d1`) — **غير منشورة** |
-| `data/` | المصدر النصي لكل الأسئلة (1252 سؤالاً)، وفيه الإصلاحات الثلاثة |
-| `01-RUNBOOK.md` | دليل التشغيل + القسم الجديد: خمس خطوات الطالب وخمس خطوات المشرف |
-| `02-AI-INSTRUCTIONS.md` | ما يُرفق بـ Claude، مع القسم 0 (الحزم والرسالة الأولى) |
-| `site/index.html` + `site/packs/` | صفحة الطالب (89 حزمة، 27 مادة) مبنية من البيانات الحالية |
-| `pilot/` | التجربة كاملة: التعليمات، الحزمة، رد Claude، والنتيجة |
-| `OWNER-DECISIONS.md` | كل ما ينتظر قرارك في جدول واحد |
-| `HANDOFF-BUILD.md` | سجل البناء كاملاً (لمن يكمل العمل بعدي) |
+## 4. Owner decisions and items (nothing here was done for you)
+1. Apply `IT-bot-guide-v2/live-patch/student-submissions.patch` to `nadeembrijawy/IT-bot` through a PR, review, merge.
+2. In the live repo, set Actions variable `TOOLS_REF` = the 40-char SHA of the ITbotHelp commit that holds B6.
+3. Decide Render ignore paths (see OWNER-TRIAL-PR.md step 5).
+4. Revisions to existing intake/reply files are NO LONGER accepted by the live workflow (the shared guard is add-only).
+   The old live guard allowed them. Say if you want them back; that needs a guard change and a test.
+5. Stray `master` branch on the live repo: delete or keep.
+6. Misfiled uploads (owner decides and moves by PR): `inbox/12/07-git.pdf` + `sources/12/07-git.md` under Operations Research 2;
+   nested `replies/8/replies/8/*` and `replies/8/sources/8/*`.
+7. 900 visible questions still have `needs_review=1` in live (was 257 on Oct 21). Decide whether acceptable.
+8. `y4:m224` and `y4:net12` still have options over 100 characters (4 warnings).
+9. Student answers on new questions stay hidden. No tool releases them yet; decide whether you release by hand or via a reply file.
+10. A new subject needs a lecture folder in `config/subjects.json` before it gets lecture-based answers.
 
-## 2. ما تحقّق فعلاً (أرقام حقيقية من هذه الجلسة)
-
-| الفحص | النتيجة |
-|---|---|
-| تطابق `data/` مع `bot.db.new` | **VERIFY OK** — كل صف وعمود |
-| فحص ما قبل النشر | **0 ERROR، 316 WARNING** (التحذيرات قديمة، معظمها أسئلة معلّمة للمراجعة) |
-| مقارنة مع القاعدة الحية | لا سؤال مضاف أو محذوف؛ التغيّر في **3 خيارات فقط**؛ لا صورة ضائعة |
-| `selftest` | 10 PASS |
-| `test_apply` | OK (16 PASS) |
-| `test_sources` | OK (13 PASS) |
-| `test_site` | OK |
-| فحص الصور (`check-media`) | OK |
-
-**ما لم يُختبر** (بصراحة): `test_media` والتجربتان في متصفح وهمي (jsdom) — مكتباتها لا تُثبَّت على هذا الجهاز. لا شيء من العمل الحالي يعتمد عليها. وأي شيء على GitHub أو Render لم يُشغَّل هنا.
-
-## 3. الإصلاحات الثلاثة (سؤال 13 و27 و31)
-
-| السؤال | المشكلة | الإصلاح |
-|---|---|---|
-| `y3:p116` | خياران متطابقان، وتيليجرام كان يتخطى السؤال بصمت | حُذف المكرر (4 ← 3 خيارات)، الجواب بقي A |
-| `y4:m224` | ثلاثة خيارات أطول من 100 حرف فكان البوت يقصّها | صارت 96/94/94 بنفس المعنى، الجواب بقي A |
-| `y4:net12` | خيار بطول 121 حرفاً | صار 95 بنفس المعنى، الجواب بقي B |
-
-لم يتغيّر أي جواب صحيح، ولم تُحذف أي صورة.
-
-> ملاحظة شفافية: أداة المقارنة تُنبّه أن تغيير `options` على أسئلة موجودة «مسموح فقط عبر `new_options` في ملف patch». هنا عُدِّلت الخيارات مباشرة في `data/` كإصلاح صيانة (نصّ الخيار فقط، بلا تغيير الجواب)، ولهذا يظهر التنبيه. أي تغيير خيارات قادم يجب أن يمرّ عبر `new_options`.
-
-## 4. نتيجة تجربة Claude (حزمة `par5` — 12 سؤالاً)
-
-| البند | العدد |
-|---|---|
-| أسطر عادت بالصيغة الصحيحة | 12 / 12 |
-| أجوبة باقتباس حقيقي من المحاضرة | 2 |
-| «غير موجود في هذه المحاضرة» | 10 |
-| موافقة مع الجواب المخزَّن | 0 |
-| خلاف مع المخزَّن (بقي المخزَّن) | 2 |
-| كتابة في `data/` | 0 |
-
-- **الاقتباسان حقيقيان** وُجدا حرفياً في نص المحاضرة (تحقّق آلي) — أي أن Claude لم يختلق.
-- **العشرة «غير موجود» ليست فشلاً**: مضمونها (أخذ العينات، PCM، شانون، الليف الضوئي، AM، الأقمار) ليس في محاضرة التنضيد أصلاً. وُضعت في الحزمة لأن كل سؤال يُربط بأقرب ثلاث محاضرات. جدول التغطية في `pilot/RESULT-par5.md`.
-- **قياس الدقة الحقيقي** يحتاج تشغيل حزم `par4` و`par1` و`par3` (تغطي العشرة). توقّف الاختبار بقرارك.
-
-## 5. الخلافان — يحتاجان حكمك (Q13/Q14 في `OWNER-DECISIONS.md`)
-
-**`y3:p26`** — المحاضرة تقول `Fc = 372 + 48n` بالجمع، وكل الخيارات مكتوبة بالطرح. المخزَّن A. اختار Claude «ليس أي مما سبق».
-⟵ الأرجح: تصحيح نص الخيار إلى `372+48n` مع بقاء الجواب A. **لم يُغيَّر شيء.**
-
-**`y3:p32`** — «FDM يضع منابع متعددة في المجال الترددي نفسه…». المخزَّن «صح»، وClaude قال «خطأ» باقتباس حقيقي (FDM يعطي كل منبع مجالاً مختلفاً). العبارة نفسها متناقضة داخلياً.
-⟵ تبقى «صح» أم تصبح «خطأ»؟ **لم يُغيَّر شيء.**
-
-## 6. ما بقي عليك (ولا يحتاج مني عملاً)
-
-| # | القرار | الجهد | الأثر |
-|---|---|---|---|
-| 1 | **النشر** (Q3): استبدال `bot.db` الحي بـ `bot.db.new` | دقيقة، أمر واحد في `01-RUNBOOK.md` | الإصلاحات تصل للطلاب. كل commit على المستودع الحي يعيد تشغيل البوت |
-| 2 | **Q13 وQ14** (الخلافان أعلاه) | كلمة واحدة لكل منهما | سؤالان يصبحان متوافقين مع المحاضرة |
-| 3 | **Q1**: هل نُعيد ملفات `par*.md` إلى مستودع المحاضرات، أم نكتفي بالنسخة المحلية؟ | قرار فقط | يؤثر على أتمتة GitHub لا على العمل اليدوي |
-| 4 | **Q5**: جدول «المادة ← مجلد المحاضرات» للمواد الـ32 غير المؤكدة | كل سطر تعرفينه | كل ربط يرفع مادة من «استنتاج» إلى «من المحاضرة» |
-| 5 | **Q8**: علامة `(شكل)` لأسئلة الصور | نعم/لا | شكل الشرح فقط |
-
-## 7. إن أردت النشر الآن (تسليم لمن ينفّذ)
-
-```powershell
-cd C:\Users\nayaj\Desktop\IT-bot
-python ..\IT-bot-guide-v2\tools\check_bot.py bot.db.new --strict     # يجب أن يظهر 0 ERROR
-Copy-Item bot.db.new bot.db -Force
-git add bot.db; git commit -m "Fix 3 option issues (y3:p116, y4:m224, y4:net12)"
-git push
-```
-
-بعد الدفع: Render يعيد النشر تلقائياً، ثم تحقّق من سؤال واحد في تيليجرام (مثلاً `y3:p116` كان يُتخطّى سابقاً).
-**الوكيل لا يدفع ولا يلمس Render — هذه الخطوة لك وحدك.**
-
-## 8. لمن يكمل العمل بعدي
-
-1. اقرأ `AGENTS.md` ثم `04-STATE-AND-OPEN-ISSUES.md`.
-2. شغّل `python tools/selftest.py --data data --lectures "<نسخة المحاضرات المحلية>"`، يجب أن يعطي 10 PASS.
-3. لا تبدأ أي تغيير على `data/` قبل قراءة `OWNER-DECISIONS.md`.
-
----
-
-### English summary
-
-The package is ready and verified: 3 option problems fixed, `bot.db.new` built and checked (0 errors, only those 3 fields differ from the live DB), all runnable tests green, and the student page packs rebuilt. A real Claude pilot on one pack (12 questions) returned a correct 12-line reply with 2 genuinely quoted answers, 10 questions that truly belong to other lectures, no agreement with stored answers, and 2 conflicts waiting for the owner's call. Nothing was deployed or pushed. Remaining items are owner decisions only: publish or not, the two disputed answers (`y3:p26`, `y3:p32`), the lecture-source question, the subject↔folder mapping, and the `(شكل)` label.
+## 5. Files changed in B6
+- `tools/check_pr_paths.py` (tightened to the live shapes), `tools/test_inbox.py` (one path), `tools/test_live_workflow.py` (new), `tools/run_all.py` (registers it).
+- `live-patch/student-submissions.yml`, `live-patch/student-submissions.patch` (new).
+- Docs: `README.md`, `01-RUNBOOK.md`, `AGENTS.md`, `OWNER-DECISIONS.md`, `FINAL-REPORT.md` (this file), `FINAL-REPORT-2026-10-21.md` (old one, renamed), `handoff/OWNER-TRIAL-PR.md` (new), `handoff/STATE.md`, `handoff/NEXT-PROMPT.md`.
+- `data/` and `bot.db`: NOT changed by B6.

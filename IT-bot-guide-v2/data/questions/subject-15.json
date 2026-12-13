@@ -11,8 +11,8 @@
    "none of the above"
   ],
   "correct_index": 1,
-  "explanation": "القضية (proposition) جملة خبرية لها قيمة صدق، مثل \"العدد 2 زوجي\".",
-  "needs_review": 0,
+  "explanation": "الـ proposition جملة خبرية تكون صحيحة أو خاطئة؛ \"number 2 is odd\" كذلك، أما السؤال والأمر فليسا proposition. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -30,7 +30,7 @@
    "none"
   ],
   "correct_index": 0,
-  "explanation": "وجود أعداد موجبة وسالبة يُكتب ∃xP(x) ∧ ∃xN(x).",
+  "explanation": "وجود أعداد موجبة وسالبة يُكتب ∃xP(x) ∧ ∃xN(x). (م4)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -50,7 +50,7 @@
    "none"
   ],
   "correct_index": 2,
-  "explanation": "التعلم من المكافآت الناتجة عن سلسلة أفعال هو التعلم المعزز.",
+  "explanation": "التعلم من المكافآت الناتجة عن سلسلة أفعال هو التعلم المعزز. (م10)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -70,7 +70,7 @@
    "none"
   ],
   "correct_index": 2,
-  "explanation": "من الجمل: D(A) يعطي ¬L(A) ثم ¬R(A)، مع I(A) نستنتج وجود z بحيث I(z) و¬R(z).",
+  "explanation": "D(A) مع ¬D(y)∨¬L(y) يعطي ¬L(A)، ثم مع ¬R(x)∨L(x) يعطي ¬R(A)؛ ومع I(A) نحصل على I(z)∧¬R(z). (م5)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -88,7 +88,7 @@
    "true"
   ],
   "correct_index": 0,
-  "explanation": "الدالة المحدبة مشتقتها الثانية غير سالبة دائماً، فالعبارة (سالبة) خاطئة.",
+  "explanation": "الدالة المحدبة مشتقتها الثانية غير سالبة دائماً، فالعبارة (سالبة) خاطئة. (م11)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -108,7 +108,7 @@
    "all of the above"
   ],
   "correct_index": 3,
-  "explanation": "يُستخدم تعلم الآلة عند غياب الخبرة وعند الحاجة لتخصيص النماذج وعندما يعجز البشر عن شرح خبرتهم.",
+  "explanation": "يُستخدم تعلم الآلة عند غياب الخبرة وعند الحاجة لتخصيص النماذج وعندما يعجز البشر عن شرح خبرتهم. (م10)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -188,7 +188,7 @@
    "none"
   ],
   "correct_index": 1,
-  "explanation": "تمثيل شجرة القرار رمزي (Symbolic).",
+  "explanation": "تمثيل شجرة القرار رمزي (Symbolic). (م10)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -208,7 +208,7 @@
    "none"
   ],
   "correct_index": 0,
-  "explanation": "مهمة التعلم تُعرَّف بالأداء والمهمة والخبرة (P, T, E).",
+  "explanation": "مهمة التعلم تُعرَّف بالأداء والمهمة والخبرة (P, T, E). (م10)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,
@@ -228,7 +228,7 @@
    "none"
   ],
   "correct_index": 2,
-  "explanation": "الخوارزميات الجينية (Genetic Algorithms) تنتمي للحوسبة التطورية (Evolutionary computation).",
+  "explanation": "الخوارزميات الجينية (Genetic Algorithms) تنتمي للحوسبة التطورية (Evolutionary computation). (م10)",
   "needs_review": 0,
   "answer_source": 0,
   "image": null,

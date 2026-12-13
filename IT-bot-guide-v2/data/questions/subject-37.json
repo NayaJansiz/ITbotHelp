@@ -9,8 +9,8 @@
    "false"
   ],
   "correct_index": 0,
-  "explanation": "في شبكة Docker المعرّفة من المستخدم (user-defined) تتواصل الحاويات بأسمائها بفضل الـ DNS الداخلي.",
-  "needs_review": 0,
+  "explanation": "في شبكة Docker المخصصة يُستخدم اسم الخدمة أو الحاوية كـ hostname للتواصل بين الحاويات. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -49,7 +49,7 @@
    "All of the above"
   ],
   "correct_index": 3,
-  "explanation": "تغيير package.json يبطل الكاش من أمر COPY الخاص به، فتُعاد كل الطبقات اللاحقة (npm install وCOPY . .).",
+  "explanation": "تغيير package.json يُبطل cache لطبقة COPY، فتُعاد بناء كل الطبقات التي بعدها (npm install وCopy). (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -69,8 +69,8 @@
    "الtrans بيتطبق ع المخاطر المالية و وال share ع المخاطر التقنية"
   ],
   "correct_index": 1,
-  "explanation": "في Risk Mitigation: التحويل (Transfer) ينقل المخاطر لطرف ثالث، والمشاركة (Sharing) توزعها بين الأطراف.",
-  "needs_review": 0,
+  "explanation": "Transfer ينقل الخطر لطرف ثالث (كالتأمين)، وSharing يوزّع الخطر بالشراكة مع أطراف أخرى. (م8)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -87,8 +87,8 @@
    "false"
   ],
   "correct_index": 0,
-  "explanation": "الفائض Float = LS - ES = 8 - 5 = 3، فالعبارة صحيحة.",
-  "needs_review": 0,
+  "explanation": "Float = LS − ES = 8 − 5 = 3، فالعبارة صحيحة. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -107,8 +107,8 @@
    "Cumulative"
   ],
   "correct_index": 3,
-  "explanation": "تقرير Cumulative Flow يوضح عدد القضايا بكل حالة عبر الزمن.",
-  "needs_review": 0,
+  "explanation": "CFD يعرض عدد الـ issues في كل status عبر الزمن. (م6)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -125,7 +125,7 @@
    "false"
   ],
   "correct_index": 0,
-  "explanation": "أعمدة الكانبان تمثل مراحل مسار العمل (To do، In progress، Done...).",
+  "explanation": "كل عمود في Kanban يمثّل خطوة (status) من مراحل سير العمل. (م6)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -143,8 +143,8 @@
    "False"
   ],
   "correct_index": 1,
-  "explanation": "المسار الحرج هو أطول مسار للمهام وليس أقصرها، ويحدد أقل زمن لإنجاز المشروع.",
-  "needs_review": 0,
+  "explanation": "المسار الحرج هو أطول مسار في شبكة المهام وليس الأقصر، وهو يحدد أقل مدة للمشروع. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -160,8 +160,8 @@
    "True",
    "FALSE"
   ],
-  "correct_index": 1,
-  "explanation": "صيغة \"As a... I want... so that\" شائعة وموصى بها لكنها ليست إلزامية.",
+  "correct_index": 0,
+  "explanation": "الصيغة القياسية: As a.. I want.. so that.. مع فائدة واضحة للمستخدم. (م5)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -180,8 +180,8 @@
    "comulative flow diagram"
   ],
   "correct_index": 2,
-  "explanation": "مخطط التدفق التراكمي (Cumulative Flow Diagram) يُظهر عدد المهام بكل حالة عبر الزمن في كانبان.",
-  "needs_review": 0,
+  "explanation": "النموذج المعتمد في Kanban لإظهار الـ issues لكل حالة مع الزمن هو Cumulative Flow Diagram. (م6)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -200,8 +200,8 @@
    "PERT"
   ],
   "correct_index": 1,
-  "explanation": "عند توفر تفاصيل كثيرة للمهام الرئيسية والفرعية تناسب طريقة التقدير من الأسفل للأعلى (Bottom-up).",
-  "needs_review": 0,
+  "explanation": "عند توفر تفاصيل كاملة للمهام الرئيسية والفرعية يناسب Bottom-up estimation لأنه يجمع تقدير كل مهمة. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -220,8 +220,8 @@
    "كل ما سبق خاطئ"
   ],
   "correct_index": 2,
-  "explanation": "ملفات الحاوية A كُتبت بصلاحيات root، فصلاحيات الملفات تمنع الحاوية B (user) من القراءة.",
-  "needs_review": 0,
+  "explanation": "A تكتب كـ root فتمنع صلاحيات الملفات المستخدم B من القراءة، فالمشكلة في file permissions. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -256,8 +256,8 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "الـ Docker volumes تُستخدم لحفظ البيانات بعد انتهاء دورة حياة الحاوية.",
-  "needs_review": 0,
+  "explanation": "Volumes تحفظ البيانات على المضيف فتبقى بعد حذف الحاوية. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -276,8 +276,8 @@
    "None of the above"
   ],
   "correct_index": 2,
-  "explanation": "نجاح المشروع بالوقت والميزانية مع انهيار طلب السوق يجعل الخطر تنظيمياً (organizational) لا خطر مشروع.",
-  "needs_review": 0,
+  "explanation": "نجاح التنفيذ مع فشل الجدوى التجارية بسبب السوق هو خطر تنظيمي. (م8)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -296,8 +296,8 @@
    "Ecp"
   ],
   "correct_index": 3,
-  "explanation": "الـ Epic هو نوع القضية المناسب للميزة الكبيرة التي تتطلب مهام متعددة وتمتد عبر عدة سبرنتات (Sprints).",
-  "needs_review": 0,
+  "explanation": "Epic هو issue كبير يضم issues فرعية (الخيار D \"Ecp\" يُقرأ Epic). (م7)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -314,8 +314,8 @@
    "False"
   ],
   "correct_index": 1,
-  "explanation": "المسار الحرج هو أطول مسار للمهام، وليس أقصرها، وهو يحدد أقل مدة لإنجاز المشروع.",
-  "needs_review": 0,
+  "explanation": "المسار الحرج هو أطول مسار وليس أقصر مسار. (استنتاج)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -334,7 +334,7 @@
    "D none of the above"
   ],
   "correct_index": 2,
-  "explanation": "الـ rebase يعيد كتابة التاريخ ويجعله خطياً بدل إنشاء merge commits.",
+  "explanation": "rebase يعيد كتابة التاريخ ليصبح خطياً بدل merge commits، وهو الخيار الوحيد المتضمن rebase. (م2)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -353,7 +353,7 @@
    "Git stash Git checkout branch  None of the above"
   ],
   "correct_index": 2,
-  "explanation": "لحفظ التعديلات غير المثبّتة: git stash ثم git checkout للفرع الآخر.",
+  "explanation": "stash يحفظ التعديلات غير المثبتة ثم checkout للفرع الآخر دون commit. (م2)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -371,7 +371,7 @@
    "False"
   ],
   "correct_index": 1,
-  "explanation": "ميزانية المشروع = Baseline + Management reserve، لكن احتياطي الإدارة يتحكم به الإدارة العليا لا مدير المشروع.",
+  "explanation": "احتياطي الإدارة (management reserve) تتحكم به الإدارة العليا لا مدير المشروع؛ المدير يتحكم بـ contingency. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -391,8 +391,8 @@
    "None all the bove"
   ],
   "correct_index": 0,
-  "explanation": "لعرض مشاريع محددة بشرطين معاً نستخدم project in (...) AND assignee AND priority.",
-  "needs_review": 0,
+  "explanation": "فلتر اللوحة JQL يحدد المشاريع الثلاثة مع AND للـ assignee والـ priority. (م7)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -409,8 +409,8 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "الـ Docker volume يُستخدم لحفظ بيانات الحاوية خارج دورة حياتها.",
-  "needs_review": 0,
+  "explanation": "Volume يُستخدم لحفظ بيانات الحاوية بشكل دائم. (م3)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -427,7 +427,7 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "أعمدة لوحة الكانبان تمثل مراحل مسار العمل المختلفة (To do, In progress, Done).",
+  "explanation": "أعمدة Kanban تمثّل مراحل مختلفة من سير العمل. (م6)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -443,8 +443,8 @@
   "options": [
    "Sharing distributes the risk among partners, while transfer shifts risk to a third party"
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "Sharing يوزّع الخطر مع شركاء، وTransfer ينقله لطرف ثالث مثل التأمين. (م8)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -460,8 +460,8 @@
   "options": [
    "stash and check out"
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "للتبديل العاجل مع تعديلات غير مثبتة نستخدم stash ثم checkout. (م2)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -477,8 +477,8 @@
   "options": [
    "Risk avoidance"
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "اختيار تقنية قديمة ومجرّبة بدل خيار مخاطر هو تجنّب للخطر (Avoidance). (م8)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -494,8 +494,8 @@
   "options": [
    "none of the above"
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "الاستعلام الصحيح يتطلب changed من \"In Progress\" إلى المرحلة المطلوبة مع during لآخر 14 يوماً، والخيار المعروض لا يناسب. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -513,7 +513,7 @@
    "Welcome..."
   ],
   "correct_index": 0,
-  "explanation": "مبدأ البساطة (Simplicity) من مبادئ بيان Agile: فن تعظيم كمية العمل غير المنجز.",
+  "explanation": "Simplicity مذكور صراحة ضمن مبادئ Agile الـ 12. (م5)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -529,8 +529,8 @@
   "options": [
    "bad mount path."
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "نص السؤال ناقص، والخيار الوحيد المعروض يشير إلى خطأ في مسار الـ mount. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -547,13 +547,13 @@
    "bottom-up",
    "باراميتريك"
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "في المناقصات يلزم تقدير دقيق وتفصيلي لكل مهمة، فيناسب Bottom-up. (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
-  "excluded": 1,
+  "excluded": 0,
   "pre_text": null
  },
  {
@@ -564,8 +564,8 @@
   "options": [
    "File permissions"
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "عند مشاركة named volume بين حاويتين تكون المشكلة غالباً في صلاحيات الملفات (File permissions). (استنتاج)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -581,8 +581,8 @@
   "options": [
    "حذفنا الحاوية قبل ما نحفظ بياناتا"
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "حذف الحاوية قبل حفظ البيانات يضيّعها، فالنسخة الاحتياطية تكون فارغة. (م3)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -598,8 +598,8 @@
   "options": [
    "الصورة ما بتتعدل او ما بينكتب عليها (انو للقراءة بس) اما الحاوية بقدر عدل"
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "الصورة immutable للقراءة فقط، أما الحاوية فيمكن التعديل داخلها. (م3)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -615,8 +615,8 @@
   "options": [
    "Multitask , bottleneck ، smoother flow، منع الاختناقات"
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "تحديد WIP يقلل تعدد المهام ويمنع الاختناقات ويضمن تدفقاً سلساً. (م6)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -632,8 +632,8 @@
   "options": [
    "بمعنى لا يمكن الوصول لانو read only"
   ],
-  "correct_index": null,
-  "explanation": null,
+  "correct_index": 0,
+  "explanation": "المسار المنتهي بـ :ro للقراءة فقط، فلا يمكن الكتابة عليه. (م3)",
   "needs_review": 1,
   "answer_source": 0,
   "image": null,
@@ -651,8 +651,8 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "التكامل المستمر (CI) يكتشف مشاكل الدمج مبكراً بدمج تغييرات الكود بشكل متكرر.",
-  "needs_review": 0,
+  "explanation": "CI يدمج الكود بشكل متكرر فيكشف مشاكل التكامل مبكراً. (م4)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -669,8 +669,8 @@
    "False"
   ],
   "correct_index": 1,
-  "explanation": "المسؤول عن إدارة وترتيب Product Backlog هو الـ Product Owner وليس الـ stakeholder.",
-  "needs_review": 0,
+  "explanation": "المسؤول عن تحديد الميزات والمتطلبات هو Product Owner وليس الـ stakeholder. (م5)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,
@@ -687,8 +687,8 @@
    "False"
   ],
   "correct_index": 0,
-  "explanation": "فلتر اللوحة (Board Filter) في Jira يستخدم JQL لتحديد القضايا التي تظهر على اللوحة.",
-  "needs_review": 0,
+  "explanation": "لكل Board فلتر (JQL) يحدد الـ issues التي تظهر عليها. (م7)",
+  "needs_review": 1,
   "answer_source": 0,
   "image": null,
   "long_question": 0,

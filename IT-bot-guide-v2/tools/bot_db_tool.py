@@ -28,6 +28,8 @@ Notes
    so compare with `verify` or `check_bot.py --compare`, not with md5.
 """
 import json, os, re, sqlite3, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lecturelib import picture_problems
 
 def die(msg):
     sys.exit(msg)
@@ -136,11 +138,13 @@ def check_media(data, media_dir):
         keys |= {r["key"] for r in json.load(open(os.path.join(data, "questions", f), encoding="utf-8"))}
     for mid, m in sorted(media.items()):
         p = os.path.join(media_dir, os.path.basename(m["file"]))
-        if not os.path.exists(p):
+        probs = picture_problems(p, None, m.get("sha256") or None)
+        if probs and probs[0].startswith("is missing"):
             print(f"MISSING file for {mid}: {m['file']}"); bad += 1; continue
-        h = hashlib.sha256(open(p, "rb").read()).hexdigest()
-        if m.get("sha256") and h != m["sha256"]:
+        if probs and probs[0].startswith("does not match"):
             print(f"HASH MISMATCH {mid}: {m['file']}"); bad += 1
+        elif probs:
+            print(f"PROBLEM {mid}: {m['file']} {probs[0]}"); bad += 1
         for k in m.get("used_by", []):
             if k not in keys:
                 print(f"UNKNOWN question key {k} used by {mid}"); bad += 1
