@@ -49,3 +49,10 @@ The `tools/test_*.py` scripts are the other tests. Read each script's top commen
 
 ## Not tested yet (do not claim these work)
 GitHub Actions on GitHub itself, any Render change, real accuracy of Claude's answers with the packs.
+
+## B6 rules (English)
+- `live-patch/student-submissions.yml` is the reviewed copy of the live workflow. The live repo is changed only by the owner through a PR.
+- The live workflow pins its tools with `vars.TOOLS_REF` (40-hex SHA). Never change that to `main`.
+- The student path guard is `tools/check_pr_paths.py` only. Do not add a second copy to any workflow.
+- Run `python tools/test_live_workflow.py` after any change to the workflow or the guard.
+- Not tested on GitHub: Actions runs, real fork/PR, Render. Say so.

@@ -1,0 +1,379 @@
+# Student contributions enter this repository as reviewable files.
+# Only after a PR is merged do we update root bot.db, the database loaded by bot.py.
+# Tools come from NayaJansiz/ITbotHelp at the commit in repository variable TOOLS_REF (set by the owner).
+# The PR path guard is tools/check_pr_paths.py in that commit: the same guard the website and tests use.
+name: Student submissions to bot.db
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'intake/**'
+      - 'replies/**'
+      - 'sources/**'
+      - 'media/**'
+      - 'proposals/**'
+      - 'inbox/**/*.pdf'
+  push:
+    branches: [main]
+    paths:
+      - 'intake/**'
+      - 'replies/**'
+      - 'sources/**'
+      - 'media/**'
+      - 'proposals/**'
+      - 'inbox/**/*.pdf'
+      - '.github/workflows/student-submissions.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: student-submissions-bot-db
+  cancel-in-progress: false
+
+jobs:
+  process:
+    if: ${{ github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the tools version is pinned
+        env:
+          TOOLS_REF: ${{ vars.TOOLS_REF }}
+        run: |
+          if ! printf '%s' "$TOOLS_REF" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error title=TOOLS_REF not set::Set the repository variable TOOLS_REF (Settings > Secrets and variables > Actions > Variables) to a reviewed 40-character NayaJansiz/ITbotHelp commit SHA."
+            exit 1
+          fi
+          echo "Tools pinned to $TOOLS_REF"
+
+      - name: Check out IT-bot (the database source of truth)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out the website's trusted answer-processing tools
+        uses: actions/checkout@v4
+        with:
+          repository: NayaJansiz/ITbotHelp
+          ref: ${{ vars.TOOLS_REF }}
+          path: guide
+          persist-credentials: false
+
+      - name: Reject changes outside student submissions
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git diff --name-only "$PR_BASE_SHA...$PR_HEAD_SHA")" ]; then
+            echo "The PR contains no changed files to validate."
+            exit 1
+          fi
+          python guide/IT-bot-guide-v2/tools/check_pr_paths.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
+
+      - name: Check out lecture text
+        uses: actions/checkout@v4
+        with:
+          repository: homs-uni/lecture-site-engine
+          ref: ${{ vars.LECTURES_REF || '240b9215a48d5d54df60baba498725b5201d4d23' }}
+          path: guide/IT-bot-guide-v2/lectures
+          sparse-checkout: subjects
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PDF and media tools
+        run: pip install pymupdf pillow beautifulsoup4
+
+      - name: Export the CURRENT bot.db and restore processing state
+        working-directory: guide/IT-bot-guide-v2
+        env:
+          ROOT: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          WORK="$ROOT/.bot-pipeline"
+          STATE="$ROOT/.bot-pipeline-state"
+          APP="$ROOT/guide/IT-bot-guide-v2"
+          DATA="$WORK/data"
+          CONFIG="$WORK/config"
+          rm -rf "$WORK"
+          mkdir -p "$DATA" "$WORK/build/media" "$CONFIG" "$STATE"
+          python tools/bot_db_tool.py export "$ROOT/bot.db" "$DATA"
+          for f in applied.json media.json aliases.json; do
+            if [ -f "$STATE/$f" ]; then
+              cp "$STATE/$f" "$DATA/$f"
+            elif [ ! -f "$DATA/$f" ]; then
+              printf '{}\n' > "$DATA/$f"
+            fi
+          done
+          if [ -d "$STATE/provenance" ]; then
+            cp -a "$STATE/provenance" "$DATA/provenance"
+          fi
+          cp "$APP/config/subjects.json" "$CONFIG/subjects.json"
+          if [ -f "$STATE/sources.json" ]; then
+            cp "$STATE/sources.json" "$CONFIG/sources.json"
+          elif [ -f "$APP/config/sources.json" ]; then
+            cp "$APP/config/sources.json" "$CONFIG/sources.json"
+          else
+            printf '{}\n' > "$CONFIG/sources.json"
+          fi
+          echo "Exported the current root bot.db into a temporary working copy."
+
+      - name: Ingest approved PDF inbox files and register lecture text
+        working-directory: guide/IT-bot-guide-v2
+        env:
+          ROOT: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          WORK="$ROOT/.bot-pipeline"
+          python tools/ingest_inbox.py \
+            --data "$WORK/data" \
+            --inbox "$ROOT/inbox" \
+            --sources "$ROOT/sources" \
+            --config "$WORK/config" \
+            --keep-pdf \
+            --report "$WORK/inbox-report.md"
+          python tools/register_sources.py \
+            --data "$WORK/data" \
+            --sources "$ROOT/sources" \
+            --config "$WORK/config"
+
+          # The website may use trusted supplemental lecture text from its own repo
+          # (e.g. sources/9/wp-lecture-3.md). Make the same explicitly configured
+          # text available to this validator, without requiring students to upload it
+          # again. A source already included in the bot PR always takes precedence.
+          python - "$WORK/config/subjects.json" "$WORK/config/sources.json" "$ROOT/guide/IT-bot-guide-v2/sources" "$ROOT/sources" <<'PY'
+          import json
+          import os
+          import shutil
+          import sys
+
+          subjects_path, extra_path, trusted_root, bot_root = sys.argv[1:5]
+          cfg = json.load(open(subjects_path, encoding="utf-8"))
+          slugs = {}
+          for sid, item in cfg.items():
+              if sid.startswith("_") or not isinstance(item, dict):
+                  continue
+              slugs[str(sid)] = list(item.get("sources", []))
+          if os.path.isfile(extra_path):
+              extra = json.load(open(extra_path, encoding="utf-8"))
+              for sid, names in extra.items():
+                  if sid.startswith("_"):
+                      continue
+                  current = slugs.setdefault(str(sid), [])
+                  current.extend(x for x in names if x not in current)
+
+          copied = []
+          for sid, names in slugs.items():
+              for slug in names:
+                  name = slug if slug.endswith(".md") else slug + ".md"
+                  target = os.path.join(bot_root, sid, name)
+                  trusted = os.path.join(trusted_root, sid, name)
+                  if os.path.isfile(target) or not os.path.isfile(trusted):
+                      continue
+                  os.makedirs(os.path.dirname(target), exist_ok=True)
+                  shutil.copy2(trusted, target)
+                  copied.append(f"{sid}/{name}")
+
+          print("Configured supplemental lecture sources available for verification:",
+                ", ".join(copied) if copied else "none needed")
+          PY
+
+      - name: Apply pending answers and question imports to a temporary data copy
+        working-directory: guide/IT-bot-guide-v2
+        env:
+          ROOT: ${{ github.workspace }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          WORK="$ROOT/.bot-pipeline"
+          # A verified lecture answer that conflicts with the stored answer is
+          # reported for the owner during PR review. Only a commit associated
+          # with a merged GitHub PR is allowed to replace such an answer.
+          APPROVAL_FLAGS=()
+          if [ "$GITHUB_EVENT_NAME" = "push" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if MERGED_PR="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq 'any(.[]; .merged_at != null)')"; then
+              if [ "$MERGED_PR" = "true" ]; then
+                APPROVAL_FLAGS+=(--approved-lecture-overwrites)
+                echo "A merged pull request was verified; approved lecture-answer conflicts may now be applied."
+              else
+                echo "This push is not associated with a merged pull request; conflicting stored answers will be preserved."
+              fi
+            else
+              echo "::warning::Could not verify PR approval through GitHub API; conflicting stored answers will be preserved."
+            fi
+          fi
+          python tools/apply_pending.py \
+            --data "$WORK/data" \
+            --root "$ROOT" \
+            --lectures lectures \
+            --config "$WORK/config/subjects.json" \
+            --apply \
+            --report "$WORK/report.md" \
+            "${APPROVAL_FLAGS[@]}"
+          cat "$WORK/report.md" >> "$GITHUB_STEP_SUMMARY"
+          # Do not allow a claimed lecture citation that fails server-side quote
+          # verification to pass pre-merge checks as a harmless warning.
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && grep -q "quote not found word-for-word" "$WORK/report.md"; then
+            echo "::error title=Lecture citation verification failed::At least one LECTURE answer cites text that is not present in the configured lecture files. Correct the quote or source selection before merging."
+            exit 1
+          fi
+
+      - name: Build candidate bot.db and validate Telegram-visible questions
+        working-directory: guide/IT-bot-guide-v2
+        env:
+          ROOT: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          WORK="$ROOT/.bot-pipeline"
+          mkdir -p "$WORK/build/media"
+          if [ -d "$ROOT/media" ]; then cp -a "$ROOT/media/." "$WORK/build/media/"; fi
+
+          python tools/bot_db_tool.py build "$WORK/data" "$WORK/build/bot.db" --force --media-dir "$ROOT/media"
+
+          # No hardcoded data repairs here. The y3:p116 duplicate option was fixed in data
+          # (verified in B6 against the live bot.db); check_bot below reports any new problem.
+
+          python tools/check_bot.py "$WORK/build/bot.db" --compare "$ROOT/bot.db" --media-json "$WORK/data/media.json" --strict | tee "$WORK/check-report.txt"
+          cat "$WORK/check-report.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit the rebuilt database and deduplication state to main
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          ROOT: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          WORK="$ROOT/.bot-pipeline"
+          STATE="$ROOT/.bot-pipeline-state"
+          DATA="$WORK/data"
+          mkdir -p "$STATE"
+          cp "$DATA/applied.json" "$STATE/applied.json"
+          cp "$DATA/media.json" "$STATE/media.json"
+          cp "$DATA/aliases.json" "$STATE/aliases.json"
+          cp "$WORK/config/sources.json" "$STATE/sources.json"
+          if [ -d "$DATA/provenance" ]; then
+            rm -rf "$STATE/provenance"
+            cp -a "$DATA/provenance" "$STATE/provenance"
+          fi
+
+          python - "$ROOT/bot.db" "$WORK/build/bot.db" <<'PY'
+          import shutil
+          import sqlite3
+          import sys
+
+          old_path, new_path = sys.argv[1:3]
+
+          def snapshot(path):
+              con = sqlite3.connect(path)
+              names = [
+                  r[0] for r in con.execute(
+                      "SELECT name FROM sqlite_master "
+                      "WHERE type='table' AND name NOT LIKE 'sqlite_%' "
+                      "ORDER BY name"
+                  )
+              ]
+              result = []
+              for name in names:
+                  quoted = '"' + name.replace('"', '""') + '"'
+                  info = list(con.execute(f"PRAGMA table_info({quoted})"))
+                  pk = [
+                      r[1] for r in sorted(
+                          (r for r in info if r[5]),
+                          key=lambda r: r[5],
+                      )
+                  ]
+                  order = pk or [r[1] for r in info]
+                  order_sql = ", ".join(
+                      '"' + c.replace('"', '""') + '"' for c in order
+                  )
+                  rows = [
+                      tuple(r) for r in con.execute(
+                          f"SELECT * FROM {quoted} ORDER BY {order_sql}"
+                      )
+                  ]
+                  result.append((name, tuple(tuple(r) for r in info), rows))
+              con.close()
+              return result
+
+          if snapshot(old_path) != snapshot(new_path):
+              shutil.copy2(new_path, old_path)
+              print("bot.db changed logically; updated the root database.")
+          else:
+              print("No logical database changes; retained the existing bot.db file.")
+          PY
+
+          # Copy generated stitched pictures to the bot's root media folder.
+          # Commit them together with the database so Telegram image paths remain valid.
+          python - "$WORK/build/media" "$ROOT/media" <<'PY'
+          import hashlib
+          import os
+          import shutil
+          import sys
+
+          src, dst = sys.argv[1:3]
+          os.makedirs(dst, exist_ok=True)
+          copied = 0
+
+          for name in os.listdir(src):
+              if not (
+                  name.startswith("stitched-")
+                  and name.lower().endswith(".jpg")
+              ):
+                  continue
+
+              a = os.path.join(src, name)
+              b = os.path.join(dst, name)
+              same = (
+                  os.path.exists(b)
+                  and hashlib.sha256(open(a, "rb").read()).digest()
+                  == hashlib.sha256(open(b, "rb").read()).digest()
+              )
+              if not same:
+                  shutil.copy2(a, b)
+                  copied += 1
+
+          print(f"Stitched media files copied to root media/: {copied}")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bot.db .bot-pipeline-state
+          if [ -d "$ROOT/sources" ]; then git add -A -- sources; fi
+          if [ -d "$ROOT/media" ]; then git add -A -- media; fi
+
+          if git diff --cached --quiet; then
+            echo "No database/state/source changes to commit."
+          else
+            git commit -m "bot: apply approved student submissions" \
+              -m "$(head -n 18 "$WORK/report.md")"
+            BASE_SHA="$(git rev-parse HEAD)"
+            push_ok=0
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                push_ok=1
+                break
+              fi
+              echo "Push rejected (attempt $attempt): main moved. Fetching and rebasing."
+              git fetch origin main
+              if ! git diff --quiet "$BASE_SHA" origin/main -- bot.db .bot-pipeline-state; then
+                echo "::error title=Database changed on main during this run::main changed bot.db or .bot-pipeline-state while this run was building. Re-run the workflow (Actions > Run workflow) so it rebuilds from the new state."
+                exit 1
+              fi
+              if ! git rebase origin/main; then
+                git rebase --abort || true
+                echo "::error title=Rebase failed::Could not rebase onto main. Re-run the workflow."
+                exit 1
+              fi
+            done
+            if [ "$push_ok" != 1 ]; then
+              echo "::error title=Push failed::Push to main failed after 3 attempts."
+              exit 1
+            fi
+          fi

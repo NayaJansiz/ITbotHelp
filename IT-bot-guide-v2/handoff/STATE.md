@@ -1,7 +1,7 @@
 # STATE (update at the end of every batch)
 
-Last updated: 2026-12-13 by batch B5. Baseline: ITbotHelp main 9696b96; live nadeembrijawy/IT-bot main 5abe969.
-Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 + B4 + B5 (cumulative): use `batch5.patch`.
+Last updated: 2026-12-13 by batch B6 (final planned batch). Baseline: ITbotHelp main 9696b96; live nadeembrijawy/IT-bot main 5abe969.
+Apply order: `git am batch6.patch` on 9696b96. It contains B0 + B1 + B2 + B3 + B4 + B5 + B6 (cumulative).
 
 ## Done
 - B0: audit and plan (`handoff/PLAN.md`).
@@ -67,7 +67,25 @@ Apply order: `git am batch3.patch` on 9696b96. It contains B0 + B1 + B2 + B3 + B
     polled, bad token stops after 1 call, rate limit, no token in storage.
   - `data/` and `bot.db` NOT changed.
 
+- B6 (live workflow patch, docs, final report, this batch):
+  - `live-patch/student-submissions.yml` (full patched file) and `live-patch/student-submissions.patch` (diff vs live 5abe969). NOT applied to the live repo.
+    Changes: `TOOLS_REF` pin required (fail closed), trusted checkout before guard, shared guard `tools/check_pr_paths.py`, no hardcoded y3:p116 repair,
+    `proposals/**` triggers, lecture text pinned (default 240b921...), push with 3 rebase retries that refuses if main changed bot.db/.bot-pipeline-state.
+  - `tools/check_pr_paths.py` tightened to the live shapes (intake/<n>/x.json, replies/<n>/x.jsonl|.summary.md, sources/<n>/x.md, sources/<n>/figs/x.(jpg|jpeg|png),
+    inbox/<n>/x.pdf, proposals/<date>-<sha8>.json, media/<12hex>.<ext>; M only sources/manifest.json). Edits to existing intake/reply files are now refused (decision D-B6-3).
+  - `tools/test_live_workflow.py` (new, in run_all): 26 checks (workflow rules + guard accept/reject on a temp git repo). `tools/test_inbox.py`: one path updated.
+  - Docs: FINAL-REPORT.md rewritten in English (old one renamed FINAL-REPORT-2026-10-21.md); README, 01-RUNBOOK, AGENTS, OWNER-DECISIONS got B6 sections;
+    `handoff/OWNER-TRIAL-PR.md` (new owner checklist); NEXT-PROMPT.md says no planned batch remains.
+  - `data/` and `bot.db` NOT changed by B6.
+
 ## Verified (run here, 2026-12-13)
+- B6: `run_all.py --lectures /home/claude/lectures-repo --node-modules /home/claude/nm` = ALL TESTS PASSED, 17 suites, 0 skipped (test_live_workflow: 26 checks).
+- B6 dry run of the PATCHED workflow's own run: steps (extracted from the YAML, run in order on a copy of live 5abe969 with a PR branch holding one new-subject proposal + picture):
+  empty TOOLS_REF stops at once; with a 40-hex pin: guard OK; apply: subject 41 created, 1 question hidden, student answer held, picture attached;
+  build 1253 questions, integrity ok, check_bot ERRORS 0; compare with live: 1 added, 0 removed, 0 changed fields on existing keys.
+- B6: live bot.db + live media (copied): `check_bot --strict` ERRORS: 0, WARNINGS: 925. All 95 pictured rows have a file, incl. the 5 hidden rows y3:p62..p66 (owner question closed).
+- B6: live y3:p116 already has the fixed 3 options (correct index 1); the hardcoded repair removal changes nothing.
+- B6: `git apply --check` of the live patch succeeds on a clean clone of live 5abe969.
 - B5: `run_all.py` = ALL TESTS PASSED, 16 suites, 0 skipped (test_send: 15 checks).
 - B4: `python tools/run_all.py --lectures ../../lectures-repo --node-modules /home/claude/nm` = ALL TESTS PASSED, 15 suites, 0 skipped
   (test_forms: 18 checks incl. 11 in the jsdom smoke).
@@ -118,6 +136,6 @@ Allowed tracks: ai, networks, shared, software. Years 1-5. Semester 1 or 2.
 ## Decisions (defaults S1-S5 in PLAN.md; none overridden yet)
 
 ## Next
-- (B4 done.) Owner answers assumed: extend apply_intake = yes; limits 50/10; duplicate warning in the page and in the writer.
-- B4 (site forms: new subject and add questions, client-side picture resize, Arabic UI). Start from `handoff/PLAN.md`
-  and `handoff/NEXT-PROMPT.md`. The proposal format is in "Interfaces" above; B4 must produce exactly that.
+- No batch is planned after B6. Follow-ups only if the owner asks (see handoff/NEXT-PROMPT.md).
+- Owner steps (not done by us): apply live-patch to nadeembrijawy/IT-bot by PR; set repo variable TOOLS_REF to the B6 commit SHA; run handoff/OWNER-TRIAL-PR.md.
+- Still unverified: GitHub Actions, real GitHub API from the page (B5), real canvas/phone photos (B4), Render redeploy behaviour.

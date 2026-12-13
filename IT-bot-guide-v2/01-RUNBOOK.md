@@ -476,3 +476,10 @@ python tools\check_bot.py bot.db --compare <مسار-نسخة-bot.db-القدي�
 تذكير أخير: التوكنات سرّية، لا تُرسل في أي محادثة ولا توضع في الملفات.
 
 > **إضافة v2** (ليست من المصادر الأصلية للدليل): جملة «اقرأ ملف HANDOFF.md» أعلاه تخصّ **حزمة المشروع** (HANDOFF.md ليس في المستودع الحي). إذا لم تكن الحزمة بين يديك، استبدل تلك العبارة بـ «اقرأ ملفات الدليل المرفقة (00-INDEX.md ثم 02-AI-INSTRUCTIONS.md)» وأرفقها بالمحادثة.
+
+## B6 runbook addendum (English)
+- Student flow: site page -> "propose" card -> either "send" (token) or download the ZIP and upload it as before.
+- Owner flow after a merge: the single writer applies proposals and intake files; new subjects get the next id; new questions stay hidden
+  until you approve them; pictures are bound only when the student picked the picture for a question.
+- Before the first real merge: follow `handoff/OWNER-TRIAL-PR.md`. Never set `TOOLS_REF` to a branch name.
+- Check after every apply: `python tools/check_bot.py bot.db --strict` must show `ERRORS: 0`.
